@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gambit Club</title>
+<meta name="description" content="Play chess against Vik, a coach who guides you through classic openings, traps, tactics and endgames, or play a friend live.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d3a04e'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%231b1408'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;1,6..96,500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+Symbols+2&display=swap">
+<style>
+/* Layout: tournament-hall app. Board stage on the left, coach/lessons/friends panel on the right; stacks on phones. Dark-first. */
+:root{
+  --bg:#13161b; --surface:#1b1f26; --surface2:#252a33; --line:#323843;
+  --fg:#ece6da; --muted:#9a9fa8; --accent:#d3a04e; --on-accent:#1b1408;
+  --sq-light:#ead9bb; --sq-dark:#a67e57; --hl-last:rgba(222,176,64,.42); --hl-sel:rgba(222,176,64,.62);
+  --best:#6cc07a; --good:#9bbf6a; --book:#c49a6c; --inacc:#e2b84a; --mist:#e8893d; --blund:#e2574c; --lesson:#7fa6d6;
+  --display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --glyph:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans","Apple Symbols",sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f2efe8; --surface:#fbfaf6; --surface2:#ebe6db; --line:#d8d1c3;
+  --fg:#1d1f24; --muted:#5d626b; --accent:#9a6616; --on-accent:#fffaf0;
+  --best:#2f8a43; --good:#5f8a2c; --book:#8a6237; --inacc:#a67a0a; --mist:#b85d14; --blund:#c0362c; --lesson:#3b6aa3;
+  color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f2efe8; --surface:#fbfaf6; --surface2:#ebe6db; --line:#d8d1c3;
+  --fg:#1d1f24; --muted:#5d626b; --accent:#9a6616; --on-accent:#fffaf0;
+  --best:#2f8a43; --good:#5f8a2c; --book:#8a6237; --inacc:#a67a0a; --mist:#b85d14; --blund:#c0362c; --lesson:#3b6aa3;
+  color-scheme:light}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1120px;margin:0 auto;padding-block:18px 6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{font:600 30px/1 var(--display);letter-spacing:-.01em;margin:0}
+.brand em{font-style:italic;font-weight:500;color:var(--accent)}
+.status{font:500 12px/1.4 var(--mono);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:28px;max-width:1120px;margin:0 auto;padding-block:10px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr);gap:18px}}
+.stage{display:flex;flex-direction:column;gap:10px;min-width:0;align-items:center}
+.stage>*{width:min(100%,620px)}
+.player{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
+.pname{display:flex;align-items:center;gap:8px;font-weight:600}
+.pdot{width:10px;height:10px;border-radius:50%;border:1px solid var(--line)}
+.pdot.w{background:#f6f1e6}.pdot.b{background:#1d1a17}
+.ptag{font:500 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.caps{font-family:var(--glyph);font-size:17px;color:var(--muted);letter-spacing:-.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.caps b{font:500 12px var(--mono);letter-spacing:0;margin-left:6px;color:var(--fg)}
+.turnflag{width:8px;height:8px;border-radius:50%;background:var(--accent);visibility:hidden}
+.turnflag.on{visibility:visible}
+.boardwrap{display:flex;gap:8px}
+.evalbar{width:14px;flex:none;border-radius:4px;background:#2a2622;position:relative;overflow:hidden;border:1px solid var(--line)}
+.evalfill{position:absolute;left:0;right:0;bottom:0;height:50%;background:#f3eee3;transition:height .4s ease}
+.evalnum{position:absolute;left:0;right:0;font:500 8px/1 var(--mono);text-align:center;color:#2a2622;bottom:3px;z-index:1}
+.evalnum.top{bottom:auto;top:3px;color:#f3eee3}
+.board{flex:1;min-width:0;aspect-ratio:1/1;max-width:100%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:6px;overflow:hidden;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;container-type:inline-size;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.sq{position:relative;display:flex;align-items:center;justify-content:center}
+.sq.l{background:var(--sq-light)}.sq.d{background:var(--sq-dark)}
+.sq.last::before,.sq.sel::before,.sq.hint::before{content:"";position:absolute;inset:0}
+.sq.last::before{background:var(--hl-last)}
+.sq.sel::before{background:var(--hl-sel)}
+.sq.hint::before{box-shadow:inset 0 0 0 0.7cqw #3f8fd2;background:rgba(63,143,210,.18)}
+.sq.check{background-image:radial-gradient(circle,rgba(226,60,48,.95) 0%,rgba(226,60,48,.55) 35%,rgba(226,60,48,0) 72%)}
+.dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(30,24,18,.25);z-index:3;pointer-events:none}
+.ring{position:absolute;inset:4%;border-radius:50%;box-shadow:inset 0 0 0 1cqw rgba(30,24,18,.25);z-index:3;pointer-events:none}
+.pc{font-family:var(--glyph);font-size:10.6cqw;line-height:1;position:relative;z-index:2;cursor:grab;will-change:transform}
+.pc.w{color:#fbf7ef;-webkit-text-stroke:.32cqw #2b241e;paint-order:stroke fill;text-shadow:0 .35cqw .5cqw rgba(0,0,0,.28)}
+.pc.b{color:#211c18;-webkit-text-stroke:.18cqw #211c18;text-shadow:0 .35cqw .5cqw rgba(0,0,0,.22)}
+.pc.drag{z-index:9;cursor:grabbing;transition:none}
+.co{position:absolute;font:600 2.3cqw/1 var(--mono);z-index:1;pointer-events:none}
+.co.rk{top:4%;left:5%}.co.fl{bottom:4%;right:6%}
+.sq.l .co{color:var(--sq-dark)}.sq.d .co{color:var(--sq-light)}
+.result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.45);min-width:min(240px,80%)}
+.result h2{font:600 26px/1.1 var(--display);margin:0 0 4px}
+.result p{margin:0 0 12px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:8px}
+.btn{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500;font-size:14px;line-height:1.2}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn.small{padding:6px 10px;font-size:13px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px}
+.tab{flex:1;border:0;background:none;padding:8px 6px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:500}
+.tab[aria-selected="true"]{background:var(--surface2);color:var(--fg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.eyebrow{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+.ltitle{font:600 22px/1.15 var(--display);margin:0;text-wrap:balance}
+.lsum{margin:0;color:var(--muted);font-size:14px}
+details summary{cursor:pointer;font-weight:500;font-size:14px}
+details ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--muted);display:grid;gap:4px}
+.feed{display:flex;flex-direction:column;gap:10px;max-height:300px;overflow:auto}
+.fb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-size:14px}
+.fb+.fb{padding-top:10px;border-top:1px solid var(--line)}
+.fb.old{opacity:.62}
+.badge{--c:var(--muted);font:500 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:4px 6px;border-radius:4px;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c);white-space:nowrap;margin-top:1px}
+.t-best{--c:var(--best)}.t-good{--c:var(--good)}.t-book{--c:var(--book)}.t-inaccuracy{--c:var(--inacc)}.t-mistake{--c:var(--mist)}.t-blunder{--c:var(--blund)}.t-lesson,.t-coach,.t-solved,.t-ask,.t-you{--c:var(--lesson)}
+.fb p{margin:0}
+.fb .mv{font-family:var(--mono);font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row label{font-size:13px;color:var(--muted)}
+select,input[type=text]{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input[type=text]{flex:1}
+.lgroup{display:flex;flex-direction:column;gap:6px}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;background:var(--surface2);border:1px solid transparent;border-radius:9px;padding:10px 12px;cursor:pointer}
+.lesson:hover{border-color:var(--line)}
+.lesson.active{border-color:var(--accent)}
+.lesson strong{font-weight:600}
+.lesson span{grid-column:1/-1;color:var(--muted);font-size:13px}
+.side{font:500 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);align-self:center}
+.note{font-size:13px;color:var(--muted);margin:0}
+.code{font:500 26px/1 var(--mono);letter-spacing:.18em}
+.peer{display:flex;align-items:center;gap:8px;font-size:14px}
+.live{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.live.on{background:var(--best)}
+.err{color:var(--blund);font-size:13px;margin:0}
+.movesbox h3{margin:0;font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.moves{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;font:14px/1.6 var(--mono);font-variant-numeric:tabular-nums}
+.moves li{display:grid;grid-template-columns:3ch 1fr 1fr;gap:8px;padding:1px 4px;border-radius:4px}
+.moves li:nth-child(odd){background:var(--surface2)}
+.moves .n{color:var(--muted)}
+.mk{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle;background:var(--c)}
+.empty{color:var(--muted);font:14px var(--sans)}
+.ask{white-space:pre-wrap}
+.guide{background:var(--surface2);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.guide .eyebrow{color:var(--accent)}
+.glabel{font:500 11.5px/1.3 var(--mono);color:var(--accent);letter-spacing:.02em}
+.plan{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.plan li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:9px;font-size:14px;color:var(--muted);align-items:start}
+.plan li::before{content:"";width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line);margin-top:4px;box-sizing:border-box}
+.plan li.done{color:var(--fg)}
+.plan li.skip{text-decoration:line-through;opacity:.7}
+.plan li.done::before{background:var(--best);border-color:var(--best)}
+.plan li.cur{color:var(--fg);font-weight:600}
+.plan li.cur::before{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.gtext{display:flex;flex-direction:column;gap:8px;font-size:14.5px}
+.gtext p{margin:0}
+.gtext b{font-weight:600}
+.steps{display:flex;gap:4px}
+.steps i{flex:1;height:3px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--accent)}
+.vik{display:flex;align-items:center;gap:10px}
+.vik .av{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:600 18px/1 var(--display);flex:none}
+.vik small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 class="brand">Gambit <em>Club</em></h1>
+  <div class="status" id="status" aria-live="polite">White to move</div>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="Board">
+    <div class="player" id="pTop"></div>
+    <div class="boardwrap">
+      <div class="evalbar" title="Coach's evaluation"><div class="evalfill" id="evalFill"></div><span class="evalnum" id="evalNum">0.0</span></div>
+      <div class="board" id="board" role="grid" aria-label="Chess board">
+      </div>
+    </div>
+    <div class="player" id="pBot"></div>
+    <div class="controls">
+      <button class="btn primary" id="newBtn">New game</button>
+      <button class="btn" id="undoBtn">Takeback</button>
+      <button class="btn" id="hintBtn">Hint</button>
+      <button class="btn" id="flipBtn">Flip board</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="coach" aria-selected="true">Coach</button>
+      <button class="tab" role="tab" data-tab="lessons" aria-selected="false">Lessons</button>
+      <button class="tab" role="tab" data-tab="friends" aria-selected="false">Friends</button>
+    </nav>
+
+    <div id="tab-coach" class="card">
+      <div>
+        <p class="eyebrow" id="lGroup">Free game</p>
+        <h2 class="ltitle" id="lTitle">Play Vik</h2>
+      </div>
+      <p class="lsum" id="lSum"></p>
+      <div id="planBox" hidden><p class="eyebrow" style="margin-bottom:8px">Lesson plan</p><ol class="plan" id="planList"></ol></div>
+      <details id="lPrinc"><summary>Key principles</summary><ul id="lPrincList"></ul></details>
+      <div class="row">
+        <label for="levelSel">Coach strength</label>
+        <select id="levelSel">
+          <option value="1">Beginner</option>
+          <option value="2" selected>Club</option>
+          <option value="3">Strong</option>
+        </select>
+        <label for="sideSel" id="sideLbl">You play</label>
+        <select id="sideSel"><option value="w">White</option><option value="b">Black</option></select>
+      </div>
+      <div class="guide" id="guide" hidden>
+        <div class="vik"><span class="av" aria-hidden="true">V</span><div><p class="eyebrow">Your move · Vik's guidance</p><small id="gSub">Find the idea first, then the move.</small></div></div>
+        <div class="steps" aria-hidden="true"><i id="st1"></i><i id="st2"></i><i id="st3"></i></div>
+        <div class="gtext" id="gText"></div>
+        <div class="row"><button class="btn small primary" id="gNext">Which piece?</button><button class="btn small" id="gWhy" hidden>Talk me through it</button></div>
+      </div>
+      <div class="row"><input type="checkbox" id="guideOn" checked><label for="guideOn">Guide me before each move</label></div>
+      <div class="feed" id="feed" aria-live="polite"></div>
+      <div class="row" id="askRow" hidden>
+        <input type="text" id="askIn" maxlength="200" placeholder="Ask Vik about this position">
+        <button class="btn small" id="askBtn">Ask</button>
+      </div>
+    </div>
+
+    <div id="tab-lessons" class="card" hidden>
+      <p class="lsum">Each lesson sets up a classic idea. In openings the coach follows the main line and explains each move; tactics are puzzles; endgames are technique drills.</p>
+      <div id="lessonList" style="display:flex;flex-direction:column;gap:16px"></div>
+    </div>
+
+    <div id="tab-friends" class="card" hidden>
+      <div id="fIdle">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="row"><label for="nameIn">Your name</label><input type="text" id="nameIn" maxlength="20" placeholder="e.g. Sam"></div>
+          <button class="btn primary" id="createBtn">Create an online game</button>
+          <div class="row"><input type="text" id="codeIn" maxlength="6" placeholder="Game code" autocomplete="off" style="text-transform:uppercase"><button class="btn" id="joinBtn">Join</button></div>
+          <button class="btn" id="localBtn">Play on one device</button>
+          <p class="note">Create a game, then send your friend the invite link (WhatsApp works well). They just tap it, with no sign-up needed. The host plays White.</p>
+          <p class="err" id="fErr" hidden></p>
+        </div>
+      </div>
+      <div id="fGame" hidden style="display:flex;flex-direction:column;gap:12px">
+        <div><p class="eyebrow">Game code</p><div class="row"><span class="code" id="codeOut"></span></div></div>
+        <div class="row" id="inviteRow"><button class="btn small primary" id="waBtn">Invite on WhatsApp</button><button class="btn small" id="copyBtn">Copy link</button></div>
+        <div id="peers" style="display:flex;flex-direction:column;gap:6px"></div>
+        <p class="note" id="seatNote"></p>
+        <div class="row"><button class="btn small" id="resignBtn">Resign</button><button class="btn small" id="leaveBtn">Leave game</button></div>
+        <p class="err" id="gErr" hidden></p>
+      </div>
+      <div id="fLocal" hidden style="display:flex;flex-direction:column;gap:12px">
+        <p class="lsum">Pass-and-play: both sides move on this device. The board turns after each move if you switch auto-flip on.</p>
+        <div class="row"><input type="checkbox" id="autoFlip"><label for="autoFlip">Auto-flip after each move</label></div>
+        <button class="btn small" id="leaveLocal">Back to the coach</button>
+      </div>
+    </div>
+
+    <div class="card movesbox">
+      <h3>Moves</h3>
+      <ol class="moves" id="moveList"></ol>
+    </div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+/*ENGINE START*/
+/* Fast search engine on a 0x88 board. chess.js stays the rules referee for the UI. */
+const PV={p:100,n:320,b:330,r:500,q:900,k:0};
+const PST={
+p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+k:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20],
+ke:[-50,-40,-30,-20,-20,-30,-40,-50,-30,-20,-10,0,0,-10,-20,-30,-30,-10,20,30,30,20,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,20,30,30,20,-10,-30,-30,-30,0,0,0,0,-30,-30,-50,-30,-30,-30,-30,-30,-30,-50]
+};
+const MATE=100000, INF=1e9;
+const T='.pnbrqk', VAL=[0,100,320,330,500,900,0], PSTI=[null,PST.p,PST.n,PST.b,PST.r,PST.q,PST.k];
+const DN=[-33,-31,-18,-14,14,18,31,33], DK=[-17,-16,-15,-1,1,15,16,17], DB=[-17,-15,15,17], DR=[-16,-1,1,16];
+const BLACK=8;
+const PPB=[0,0,0,10,25,45,80,130,0];
+function Pos(fen){
+  this.b=new Int8Array(128); const [pl,side,cas,ep]=fen.split(' ');
+  let r=0,f=0; for(const ch of pl){ if(ch==='/'){r++;f=0;continue;} if(ch>='1'&&ch<='8'){f+=+ch;continue;}
+    const lo=ch.toLowerCase(); this.b[r*16+f]=T.indexOf(lo)|(ch===lo?BLACK:0); f++; }
+  this.side=side==='w'?0:BLACK; this.cas=(cas.includes('K')?1:0)|(cas.includes('Q')?2:0)|(cas.includes('k')?4:0)|(cas.includes('q')?8:0);
+  this.ep= ep&&ep!=='-' ? (8-+ep[1])*16+(ep.charCodeAt(0)-97) : -1; this.st=[];
+}
+Pos.prototype.attacked=function(sq,by){ // by: 0 white / 8 black
+  const b=this.b;
+  const pd = by===0 ? [15,17] : [-15,-17]; // white pawn attacks from below (higher index)
+  for(const d of pd){ const s=sq+d; if(!(s&0x88)&&b[s]===(1|by)) return true; }
+  for(const d of DN){ const s=sq+d; if(!(s&0x88)&&b[s]===(2|by)) return true; }
+  for(const d of DK){ const s=sq+d; if(!(s&0x88)&&b[s]===(6|by)) return true; }
+  for(const d of DB){ let s=sq+d; while(!(s&0x88)){ const p=b[s]; if(p){ if(p===(3|by)||p===(5|by)) return true; break;} s+=d; } }
+  for(const d of DR){ let s=sq+d; while(!(s&0x88)){ const p=b[s]; if(p){ if(p===(4|by)||p===(5|by)) return true; break;} s+=d; } }
+  return false;
+};
+Pos.prototype.king=function(side){ const k=6|side; for(let s=0;s<128;s++){ if(s&0x88){s+=7;continue;} if(this.b[s]===k) return s; } return -1; };
+Pos.prototype.inCheck=function(side){ return this.attacked(this.king(side), side^BLACK); };
+Pos.prototype.gen=function(capOnly){
+  const b=this.b, me=this.side, op=me^BLACK, out=[];
+  const add=(f,t,k)=>{ const c=b[t]&7; if(capOnly&&!c&&k!==4) return; out.push({f,t,c,k:k||0,pc:b[f]&7}); };
+  for(let s=0;s<128;s++){
+    if(s&0x88){s+=7;continue;}
+    const p=b[s]; if(!p||(p&BLACK)!==me) continue; const t=p&7;
+    if(t===1){
+      const dir=me===0?-16:16, startR=me===0?6:1, promR=me===0?0:7;
+      const one=s+dir;
+      if(!(one&0x88)&&!b[one]){ if((one>>4)===promR) add(s,one,4); else if(!capOnly){ add(s,one,0); const two=one+dir; if((s>>4)===startR&&!b[two]) add(s,two,3);} }
+      for(const d of [dir-1,dir+1]){ const c=s+d; if(c&0x88) continue;
+        if(b[c]&&(b[c]&BLACK)===op) add(s,c,(c>>4)===promR?4:0);
+        else if(c===this.ep) out.push({f:s,t:c,c:1,k:1,pc:1}); }
+    } else if(t===2||t===6){
+      for(const d of (t===2?DN:DK)){ const c=s+d; if(c&0x88) continue; if(!b[c]) { if(!capOnly) add(s,c); } else if((b[c]&BLACK)===op) add(s,c); }
+      if(t===6&&!capOnly){
+        if(me===0&&s===116){
+          if((this.cas&1)&&!b[117]&&!b[118]&&b[119]===4&&!this.attacked(116,op)&&!this.attacked(117,op)&&!this.attacked(118,op)) out.push({f:116,t:118,c:0,k:2,pc:6});
+          if((this.cas&2)&&!b[115]&&!b[114]&&!b[113]&&b[112]===4&&!this.attacked(116,op)&&!this.attacked(115,op)&&!this.attacked(114,op)) out.push({f:116,t:114,c:0,k:2,pc:6});
+        } else if(me===BLACK&&s===4){
+          if((this.cas&4)&&!b[5]&&!b[6]&&b[7]===12&&!this.attacked(4,op)&&!this.attacked(5,op)&&!this.attacked(6,op)) out.push({f:4,t:6,c:0,k:2,pc:6});
+          if((this.cas&8)&&!b[3]&&!b[2]&&!b[1]&&b[0]===12&&!this.attacked(4,op)&&!this.attacked(3,op)&&!this.attacked(2,op)) out.push({f:4,t:2,c:0,k:2,pc:6});
+        }
+      }
+    } else {
+      const dirs = t===3?DB : t===4?DR : DK;
+      for(const d of dirs){ let c=s+d; while(!(c&0x88)){ if(!b[c]){ if(!capOnly) add(s,c); } else { if((b[c]&BLACK)===op) add(s,c); break; } c+=d; } }
+    }
+  }
+  return out;
+};
+const CASMASK=new Int8Array(128).fill(15); CASMASK[116]=12; CASMASK[119]=14; CASMASK[112]=13; CASMASK[4]=3; CASMASK[7]=11; CASMASK[0]=7;
+Pos.prototype.make=function(m){
+  const b=this.b; this.st.push({cap:b[m.t],cas:this.cas,ep:this.ep});
+  const p=b[m.f]; b[m.t]=p; b[m.f]=0;
+  if(m.k===1){ b[m.t+(this.side===0?16:-16)]=0; }
+  else if(m.k===4){ b[m.t]=5|this.side; }
+  else if(m.k===2){ if(m.t===118){b[117]=b[119];b[119]=0;} else if(m.t===114){b[115]=b[112];b[112]=0;} else if(m.t===6){b[5]=b[7];b[7]=0;} else if(m.t===2){b[3]=b[0];b[0]=0;} }
+  this.ep = m.k===3 ? (m.f+m.t)>>1 : -1;
+  this.cas &= CASMASK[m.f] & CASMASK[m.t];
+  this.side^=BLACK;
+};
+Pos.prototype.unmake=function(m){
+  const u=this.st.pop(); const b=this.b; this.side^=BLACK;
+  b[m.f]= m.k===4 ? (1|this.side) : b[m.t]; b[m.t]=u.cap;
+  if(m.k===1){ b[m.t+(this.side===0?16:-16)]=1|(this.side^BLACK); }
+  else if(m.k===2){ if(m.t===118){b[119]=b[117];b[117]=0;} else if(m.t===114){b[112]=b[115];b[115]=0;} else if(m.t===6){b[7]=b[5];b[5]=0;} else if(m.t===2){b[0]=b[3];b[3]=0;} }
+  this.cas=u.cas; this.ep=u.ep;
+};
+Pos.prototype.eval=function(){ // from side-to-move view
+  const b=this.b; let np=0, q=0;
+  for(let s=0;s<128;s++){ if(s&0x88){s+=7;continue;} const t=b[s]&7; if(t>=2&&t<=5){ np+=VAL[t]; if(t===5)q++; } }
+  const eg = q===0 || np<=1900; let sc=0;
+  for(let s=0;s<128;s++){ if(s&0x88){s+=7;continue;} const p=b[s]; if(!p) continue; const t=p&7, r=s>>4, f=s&7;
+    const idx = (p&BLACK) ? (7-r)*8+f : r*8+f; let v=VAL[t]+((t===6&&eg)?PST.ke:PSTI[t])[idx];
+    if(t===1&&eg){ // passed-pawn bonus so the engine makes progress in endgames
+      const white=!(p&BLACK), enemy=white?9:1; let passed=true;
+      for(let rr=white?r-1:r+1; white?rr>=0:rr<=7; rr+=white?-1:1){ for(let ff=f-1;ff<=f+1;ff++){ if(ff<0||ff>7) continue; if(b[rr*16+ff]===enemy){passed=false;break;} } if(!passed) break; }
+      if(passed) v+=PPB[white?8-r:r+1];
+    }
+    sc += (p&BLACK)?-v:v; }
+  return this.side===0?sc:-sc;
+};
+function ord(ms){ for(const m of ms) m.o=(m.c?1000+10*VAL[m.c]-VAL[m.pc]:0)+(m.k===4?800:0); return ms.sort((a,b)=>b.o-a.o); }
+let NODES=0, DEADLINE=Infinity;
+function qs(P,a,bt,qd){
+  NODES++; const sp=P.eval(); if(sp>=bt) return sp; if(sp>a) a=sp; if(qd>=6) return sp;
+  for(const m of ord(P.gen(true))){ const me=P.side; P.make(m); if(P.inCheck(me)){P.unmake(m);continue;} const s=-qs(P,-bt,-a,qd+1); P.unmake(m); if(s>=bt) return s; if(s>a) a=s; }
+  return a;
+}
+function nm(P,d,a,bt,ply){
+  NODES++; if(d<=0) return qs(P,a,bt,0);
+  const me=P.side; let legal=0;
+  for(const m of ord(P.gen(false))){ P.make(m); if(P.inCheck(me)){P.unmake(m);continue;} legal++;
+    const s=-nm(P,d-1,-bt,-a,ply+1); P.unmake(m); if(s>=bt) return s; if(s>a) a=s; }
+  if(!legal) return P.inCheck(me) ? -MATE+ply : 0;
+  return a;
+}
+const SQN=s=>'abcdefgh'[s&7]+(8-(s>>4));
+const SQI=a=>(8-+a[1])*16+(a.charCodeAt(0)-97);
+Pos.prototype.minAttacker=function(sq,by){ // cheapest attacker value, 0 if none
+  const b=this.b;
+  for(const d of (by===0?[15,17]:[-15,-17])){ const s=sq+d; if(!(s&0x88)&&b[s]===(1|by)) return 100; }
+  for(const d of DN){ const s=sq+d; if(!(s&0x88)&&b[s]===(2|by)) return 320; }
+  let best=0;
+  for(const d of DB){ let s=sq+d; while(!(s&0x88)){ const p=b[s]; if(p){ if(p===(3|by)) return 330; if(p===(5|by)) best=best||900; break; } s+=d; } }
+  for(const d of DR){ let s=sq+d; while(!(s&0x88)){ const p=b[s]; if(p){ if(p===(4|by)) best=500; else if(p===(5|by)) best=best||900; break; } s+=d; } }
+  if(best) return best;
+  for(const d of DK){ const s=sq+d; if(!(s&0x88)&&b[s]===(6|by)) return 2000; }
+  return 0;
+};
+function threatsAgainst(g,color){ // pieces of `color` that are loose or attacked by something cheaper
+  const P=new Pos(g.fen()); const me=color==='w'?0:BLACK, op=me^BLACK, out=[];
+  for(let s=0;s<128;s++){ if(s&0x88){s+=7;continue;} const p=P.b[s]; if(!p||(p&BLACK)!==me) continue; const t=p&7; if(t===6) continue;
+    const a=P.minAttacker(s,op); if(!a) continue; const def=P.attacked(s,me);
+    if((!def) || (a<VAL[t])) out.push({sq:SQN(s),type:T[t],val:VAL[t]}); }
+  return out.sort((x,y)=>y.val-x.val);
+}
+function legalRoot(P){ const me=P.side; return ord(P.gen(false)).filter(m=>{ P.make(m); const ok=!P.inCheck(me); P.unmake(m); return ok; }); }
+function toVerbose(g,m){ const from=SQN(m.f), to=SQN(m.t); return g.moves({verbose:true}).find(x=>x.from===from&&x.to===to&&(!x.promotion||x.promotion==='q')); }
+// Score for every root move (used to grade the player's move)
+function rootScores(g,depth){
+  const P=new Pos(g.fen()); const out=[];
+  for(const m of legalRoot(P)){ P.make(m); const s=-nm(P,depth-1,-INF,INF,1); P.unmake(m); out.push({em:m,s}); }
+  out.sort((a,b)=>b.s-a.s);
+  const vm=g.moves({verbose:true});
+  return out.map(x=>({s:x.s,m:vm.find(v=>v.from===SQN(x.em.f)&&v.to===SQN(x.em.t)&&(!v.promotion||v.promotion==='q'))})).filter(x=>x.m);
+}
+// Alpha-beta best move; iterative deepening keeps the best ordering first
+function bestMove(g,depth){
+  const P=new Pos(g.fen()); let ms=legalRoot(P); if(!ms.length) return null; let best=null;
+  for(let d=1; d<=depth; d++){
+    let a=-INF, cur=null; const sc=[];
+    for(const m of ms){ P.make(m); const s=-nm(P,d-1,-INF,-a,1); P.unmake(m); m.sc=s; if(s>a||!cur){a=s;cur={em:m,s};} }
+    best=cur; ms=ms.slice().sort((x,y)=>(y===cur.em)-(x===cur.em)||y.sc-x.sc);
+    if(Math.abs(a)>MATE-100) break;
+  }
+  return {m:toVerbose(g,best.em),s:best.s};
+}
+function whiteEval(g){ // centipawns from White's side
+  if(g.in_checkmate()) return g.turn()==='w'? -MATE : MATE;
+  if(g.game_over()) return 0;
+  const P=new Pos(g.fen()); const s=nm(P,2,-INF,INF,0); return g.turn()==='w'? s : -s;
+}
+/*ENGINE END*/
+
+/*LESSONS START*/
+const PRINCIPLES_OPEN=['Control the centre with pawns and pieces.','Develop knights and bishops before moving the queen.','Castle early to protect your king.','Avoid moving the same piece twice in the opening without a reason.','Connect your rooks, then look for an active plan.'];
+const LESSONS=[
+ {id:'free',group:'Free game',title:'Play Vik',summary:'A full game against the coach. After every move you get a grade and a short reason, plus reminders of opening principles.',principles:PRINCIPLES_OPEN},
+ {id:'italian',group:'Openings',title:'Italian Game',side:'w',summary:'One of the oldest openings. Quick development, the bishop aimed at f7, and a plan to build a pawn centre with c3 and d4.',principles:['Develop with threats where you can.','The f7 square is defended only by the king early on.','c3 prepares d4 to claim the full centre.','Castle before opening the position.'],
+  book:['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4'],
+  notes:['Claims the centre and opens lines for the queen and the light-squared bishop.','Black stakes an equal claim in the centre.','Develops toward the centre and attacks e5 at once.','Black defends e5 while developing.','The bishop aims at f7, the square only Black\'s king defends.','Black copies the idea and aims at f2. This is the Giuoco Piano, the "quiet game".','Prepares d4, so White can build a two-pawn centre.','Black counterattacks e4 instead of waiting.','White strikes in the centre while the pieces back it up. The book ends here; keep playing on principles.']},
+ {id:'ruy',group:'Openings',title:'Ruy Lopez',side:'w',summary:'The Spanish Game: slow, lasting pressure on the knight that defends e5, followed by castling and a central push.',principles:['Pressure the defender, not the target.','Castle before grabbing pawns in the centre.','A rook on e1 supports e4 and a later d4.','Keep the light-squared bishop on the a2–g8 diagonal.'],
+  book:['e4','e5','Nf3','Nc6','Bb5','a6','Ba4','Nf6','O-O','Be7','Re1','b5','Bb3','d6','c3'],
+  notes:['Claims the centre and frees the queen and bishop.','Black mirrors in the centre.','Develops and attacks e5.','Black defends e5 with a piece.','Pressures the knight that defends e5. The threat is indirect, so the pressure builds over many moves.','Black asks the bishop where it is going.','Keeps the pressure on c6 rather than trading the bishop.','Black develops and attacks e4.','Castle first. Taking on e4 would open the e-file toward Black\'s own king.','Black prepares to castle.','The rook defends e4 and supports a later d4.','Black gains queenside space and chases the bishop.','The bishop stays on the diagonal that still points at f7.','Black supports e5 and opens a path for the c8 bishop.','Prepares d4 and gives the bishop a retreat square on c2. The book ends here.']},
+ {id:'qgd',group:'Openings',title:'Queen\'s Gambit',side:'w',summary:'White offers a wing pawn to pull Black\'s d-pawn out of the centre. Here Black declines and holds firm.',principles:['A gambit trades material for time or the centre.','Pin the pieces that defend key squares.','Develop the light-squared bishop before closing it in, or accept it as a plan.','Pressure d5 from several directions.'],
+  book:['d4','d5','c4','e6','Nc3','Nf6','Bg5','Be7','e3','O-O','Nf3'],
+  notes:['Claims the centre; the queen already protects d4.','Black holds an equal share of the centre.','The gambit. White offers a wing pawn to pull the d5 pawn away from the centre.','Black declines and keeps a solid pawn chain: the Queen\'s Gambit Declined.','Adds pressure on d5.','Black defends d5 with a piece.','Pins the knight that defends d5.','Black breaks the pin and prepares to castle.','Opens the way for the light-squared bishop.','Black tucks the king away.','Completes kingside development; castle next. The book ends here.']},
+ {id:'london',group:'Openings',title:'London System',side:'w',summary:'A system you can play against almost anything: bishop to f4 early, then a solid c3–d4–e3 pawn triangle.',principles:['Bring the dark-squared bishop out before playing e3.','The c3–d4–e3 triangle makes the centre hard to break.','Develop the queen\'s knight to d2 to keep the c-pawn free.','Keep your best bishop when Black offers a trade.'],
+  book:['d4','d5','Bf4','Nf6','e3','e6','Nf3','c5','c3','Nc6','Nbd2','Bd6','Bg3'],
+  notes:['Claims the centre.','Black matches in the centre.','Gets the dark-squared bishop out before e3 shuts it in.','Black develops.','Supports d4 and frees the other bishop.','Black builds a solid centre too.','Develops and guards d4 again.','Black challenges d4 from the side.','The c3–d4–e3 triangle holds the centre firmly.','More pressure on d4.','Develops without blocking the c-pawn, so the structure stays intact.','Black offers to trade off White\'s best bishop.','Keep the bishop. If Black takes on g3, hxg3 opens the h-file for your rook. The book ends here.']},
+ {id:'najdorf',group:'Openings',title:'Sicilian Najdorf',side:'b',summary:'Black\'s fighting answer to 1.e4. You trade a wing pawn for a centre pawn and get an unbalanced game with chances to win.',principles:['Fight for d4 from the side with ...c5.','Trade a wing pawn for a centre pawn when you can.','Develop with tempo by hitting e4.','...a6 controls b5 and keeps your plans flexible.'],
+  book:['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','a6'],
+  notes:['White claims the centre.','Fights for d4 from the side and creates an unbalanced game.','White prepares d4.','Controls e5 and opens a path for the light-squared bishop.','White opens the centre.','Trade a wing pawn for a centre pawn. Black now has two central pawns to White\'s one.','White recaptures with a centralised knight.','Attacks e4 with tempo, so White must defend it.','White defends e4 and develops.','The Najdorf. Covers b5 and prepares ...e5 or ...b5. The book ends here.']},
+ {id:'scholar',group:'Traps',title:'Scholar\'s Mate',side:'w',summary:'The four-move checkmate every player meets early on. Queen and bishop gang up on f7. Learn it so you recognise the pattern, then learn to stop it.',principles:['Two attackers beat one defender.','f7 (f2 for White) is the weakest square early on: only the king defends it.','The trap only works if the opponent ignores the threat. Against careful play the early queen becomes a target.','Before every move, ask: what is my opponent threatening?'],
+  book:['e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#'],
+  notes:['Frees the queen and the light-squared bishop.','Black mirrors in the centre.','The bishop targets f7.','Black develops but ignores f7.','Queen and bishop both hit f7. The threat is Qxf7 mate. The queen also eyes e5.','A blunder. The knight attacks the queen but does nothing for f7. Black needed ...g6, ...Qe7 or ...Qf6.','Checkmate. The bishop protects the queen, and the king has no escape.']},
+ {id:'scholardef',group:'Traps',title:'Stopping Scholar\'s Mate',side:'b',summary:'You play Black against the early queen raid. Block the threat, then punish the queen by developing with tempo.',principles:['Spot the threat: queen and bishop both aimed at f7.','Block or defend without losing time, ideally with a move that also attacks the queen.','An early queen is a target. Develop pieces that chase it.','Castle once the danger has passed.'],
+  book:['e4','e5','Bc4','Nc6','Qh5','g6','Qf3','Nf6'],
+  notes:['White opens with the king\'s pawn.','Claim the centre.','The bishop eyes f7.','Develop and defend e5.','White threatens Qxf7 mate and also attacks e5.','Blocks the queen\'s line to f7 and kicks the queen. e5 is still defended by the knight.','White renews the threat on f7 from a new angle.','Blocks the f-file and develops. f7 is safe, and the queen will get chased.']},
+ {id:'fork',group:'Tactics',title:'Knight fork',side:'w',type:'puzzle',fen:'r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1',solution:['Nc7+','Nxa8'],summary:'A fork is one piece attacking two targets at once. Knights fork best, because their attack can\'t be blocked.',hint:'Find a knight check that also attacks the rook.',principles:['Look for checks first, then captures, then threats.','Pieces on the same colour square a knight-jump apart are fork targets.','A check forces a reply, so the second target falls next move.']},
+ {id:'skewer',group:'Tactics',title:'Rook skewer',side:'w',type:'puzzle',fen:'8/8/8/q2k4/8/8/6K1/7R w - - 0 1',solution:['Rh5+','Rxa5'],summary:'A skewer attacks a valuable piece that must move and exposes the piece behind it. Here the king and queen share a rank.',hint:'The king and queen sit on the same rank. Give check along it.',principles:['Line up long-range pieces on kings and queens that share a line.','The more valuable piece in front must move; the one behind falls.','Check the reply: make sure nothing can block or capture your piece.']},
+ {id:'backrank',group:'Tactics',title:'Back-rank mate',side:'w',type:'puzzle',fen:'6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1',solution:['Ra8#'],summary:'A king hemmed in by its own pawns can be mated on the back rank. Strong players make "luft" (an escape square) to prevent it.',hint:'Black\'s king has no escape squares. Which file is open?',principles:['A king boxed in by its own pawns is vulnerable on the back rank.','A rook or queen on an open file can deliver the mate.','Prevent it in your own games with a timely h3 or g3.']},
+ {id:'kp',group:'Endgames',title:'King in front of the pawn',side:'w',type:'endgame',goal:'promote',fen:'4k3/8/8/4K3/4P3/8/8/8 w - - 0 1',summary:'With your king ahead of your pawn, you win by gaining the opposition and escorting the pawn to the eighth rank.',hint:'Lead with the king, not the pawn. Aim for the sixth rank.',principles:['Push the king first; the pawn follows.','The opposition: kings face each other with one square between, and the side NOT to move gains ground.','A king on the sixth rank in front of its pawn wins (except with a rook pawn).','Stalemate is the defender\'s last resource. Leave the king a move.']},
+ {id:'lucena',group:'Endgames',title:'Lucena position',side:'w',type:'endgame',goal:'promote',fen:'1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1',summary:'The most important rook endgame. Your king is stuck in front of its pawn; you free it by "building a bridge" with your rook.',hint:'Check the king further away first, then bring your rook to the fourth rank.',principles:['First drive the enemy king one more file away with a check.','Put your rook on the fourth rank: that is the bridge.','Walk your king out; when the checks come, block with the rook.','Then the pawn promotes.']}
+];
+const ASK={
+ italian:{0:'Start in the centre. Which pawn move frees your queen and a bishop at once?',2:'Develop a piece and attack something at the same time. What can hit e5?',4:'Which bishop can aim at f7, the weakest square near Black\'s king?',6:'You want a big centre with d4. Which pawn move prepares it?',8:'Your pieces back up the centre. Time to strike there.'},
+ ruy:{0:'Start in the centre. Which pawn move frees your queen and a bishop at once?',2:'Develop and attack e5 in one move.',4:'Don\'t hit e5 directly. Attack the piece that defends it.',6:'Your bishop is attacked. Keep the pressure on c6 rather than trading.',8:'Your e-pawn looks loose. Before worrying about it, make your king safe.',10:'Find a rook move that defends e4 and supports d4 later.',12:'The bishop is attacked again. Which square keeps it on the diagonal toward f7?',14:'Prepare d4 and give your bishop a retreat square. Which pawn does both?'},
+ qgd:{0:'Claim the centre with the pawn your queen already protects.',2:'Offer a wing pawn to pull Black\'s d-pawn out of the centre.',4:'Add another piece to the pressure on d5.',6:'Pin the piece that defends d5.',8:'Open a path for your light-squared bishop.',10:'Finish kingside development so you can castle.'},
+ london:{0:'Claim the centre with the pawn your queen already protects.',2:'Get your dark-squared bishop out before e3 locks it in.',4:'Support d4 and open the way for your other bishop.',6:'Develop a knight that also guards d4.',8:'Black is hitting d4 from the side. Build your pawn triangle.',10:'Develop your last knight without blocking the c-pawn.',12:'Black wants to trade off your best bishop. Step back and keep it.'},
+ scholar:{0:'Open with the king\'s pawn so your queen and bishop can come out.',2:'Aim a bishop at f7, the square only Black\'s king defends.',4:'Bring your queen out to hit f7 a second time. Two attackers, one defender.',6:'Black missed the threat. f7 has two attackers and one defender. Finish it.'},
+ scholardef:{1:'Claim the centre with your king\'s pawn.',3:'Develop a knight and protect e5 at the same time.',5:'Mate is threatened on f7. Find a pawn move that blocks the queen\'s line and attacks her.',7:'The threat on f7 is back. Develop a piece that blocks it.'},
+ najdorf:{1:'Fight for d4 from the side and make the game unbalanced.',3:'Control e5 and open a path for your light-squared bishop.',5:'White pushed d4. Trade your wing pawn for their centre pawn.',7:'Develop with tempo. What can attack e4?',9:'Take b5 away from White\'s pieces and keep your options open.'}
+};
+LESSONS.forEach(L=>{ if(ASK[L.id]) L.ask=ASK[L.id]; });
+/* Strategy plans: what to do after the main line, step by step until the plan is complete. */
+const at=(g,sq,code)=>{ const p=g.get(sq); return !!p && (p.color+p.type.toUpperCase())===code; };
+const has=(g,code,sqs)=>sqs.some(q=>at(g,q,code));
+const movedFT=(g,from,to)=>g.history({verbose:true}).some(m=>m.from===from&&(!to||m.to===to));
+function findPiece(g,code){ for(const q of g.SQUARES) if(at(g,q,code)) return q; return null; }
+const CASTLE_W={t:'Castle kingside',ask:'Your king is still in the centre, and the centre is about to open. Make it safe first.',why:'Castling tucks the king away and brings the h1 rook toward the centre.',done:g=>has(g,'wK',['g1','h1']),try:[{san:'O-O'}]};
+const CASTLE_B={t:'Castle kingside',ask:'Get your king out of the centre before White opens it.',why:'In the Sicilian the centre can open fast. Castle before it does.',done:g=>has(g,'bK',['g8','h8']),try:[{san:'O-O'}]};
+const DEV_C1={t:'Develop the c1 bishop',ask:'One bishop is still at home. Give it a useful diagonal.',why:'Every piece should take part. From g5 it pins, from e3 it guards the centre.',done:g=>!at(g,'c1','wB'),try:[{from:'c1',to:'g5'},{from:'c1',to:'e3'},{from:'c1',to:'f4'},{from:'c1',to:'d2'}]};
+const KNIGHT_TOUR={t:'Knight tour: d2, f1, g3',ask:'Your queen\'s knight has no future on b1. The classic route runs d2, f1, g3, toward Black\'s king.',why:'From g3 the knight eyes f5 and h5, next to Black\'s king. The d2–f1–g3 manoeuvre is a signature plan in quiet 1.e4 e5 openings.',done:g=>has(g,'wN',['g3','f5','h5','e3'])&&!at(g,'b1','wN'),try:[{from:'b1',to:'d2'},{from:'d2',to:'f1'},{from:'f1',to:'g3'},{from:'f1',to:'e3'}]};
+const BISHOP_D3={t:'Bishop to d3',ask:'Your light-squared bishop is still at home. Which diagonal points at Black\'s king?',why:'From d3 the bishop aims down the diagonal at h7, right in front of Black\'s king.',done:g=>!at(g,'f1','wB'),try:[{from:'f1',to:'d3'},{from:'f1',to:'e2'}]};
+const PLANS={
+ italian:{wrap:'Quick development, a safe king, a rook on e1 and the knight on its way to the kingside. That\'s the Italian plan. Keep looking for attacks on f7 and the squares around Black\'s king.',plan:[CASTLE_W,
+   {t:'Rook to e1',ask:'Which rook move backs up your centre pawns?',why:'On e1 the rook supports e4 and later e5, and it watches the e-file if it opens.',done:g=>has(g,'wR',['e1','e2','e3']),try:[{p:'r',to:'e1'}]},
+   DEV_C1, KNIGHT_TOUR,
+   {t:'Go for the kingside',ask:'Everything is developed. Now increase the pressure on Black\'s king: a knight to f5 or g5, or a central pawn push.',why:'With all your pieces out, the plan turns into an attack on the squares around Black\'s king.',done:g=>has(g,'wN',['f5','g5','h5'])||movedFT(g,'d4','d5')||movedFT(g,'e4','e5'),try:[{p:'n',to:'f5'},{p:'n',to:'g5'},{from:'d4',to:'d5'},{from:'e4',to:'e5'}]}]},
+ ruy:{wrap:'h3, d4, the bishop on c2 and the knight tour: that is the classical Ruy Lopez set-up. White keeps a big centre and slowly builds toward the kingside.',plan:[
+   {t:'h3: keep the bishop out',ask:'Before pushing d4, stop Black\'s bishop from pinning your f3 knight.',why:'h3 keeps ...Bg4 out, so the f3 knight keeps defending d4 and e5.',done:g=>at(g,'h3','wP')||movedFT(g,'h2'),try:[{from:'h2',to:'h3'}]},
+   {t:'d4: claim the full centre',ask:'Your preparation is done. Strike with the d-pawn.',why:'With c3 and h3 in place, d4 builds the big two-pawn centre the Ruy Lopez aims for.',done:g=>movedFT(g,'d2','d4')||movedFT(g,'d3','d4'),try:[{from:'d2',to:'d4'},{from:'d3',to:'d4'}]},
+   {t:'Bishop to c2',ask:'Your b3 bishop can be harassed. Where is it safe and still aimed at Black\'s king?',why:'On c2 the bishop backs up e4 and points at the kingside.',done:g=>at(g,'c2','wB'),try:[{p:'b',to:'c2'}]},
+   KNIGHT_TOUR, DEV_C1]},
+ qgd:{wrap:'Development, castling, the c-file and the b4–b5 push: that\'s the minority attack, one of the great classical plans. Two queenside pawns go after three to leave Black with a weakness.',plan:[BISHOP_D3,CASTLE_W,
+   {t:'Rook to c1',ask:'Your play is on the queenside. Put a rook on the c-file.',why:'The rook on c1 supports the queenside push and eyes c7 if the file opens.',done:g=>at(g,'c1','wR'),try:[{p:'r',to:'c1'}]},
+   {t:'Queen to c2',ask:'Connect your rooks and add your queen to the c-file.',why:'On c2 the queen supports the c-file and watches the h7 diagonal with the bishop.',done:g=>has(g,'wQ',['c2','b3','e2']),try:[{from:'d1',to:'c2'},{from:'d1',to:'b3'},{from:'d1',to:'e2'}]},
+   {t:'Minority attack: b4',ask:'Two pawns against three on the queenside. Start rolling them.',why:'b4 is the first step of the minority attack. The point is to create a weak pawn in Black\'s camp.',done:g=>movedFT(g,'b2','b4')||movedFT(g,'b2','b3'),try:[{from:'b2',to:'b4'}]},
+   {t:'Minority attack: b5',ask:'Push again and hit c6.',why:'b5 forces Black to choose: let you take on c6 and leave a weak pawn, or accept a backward pawn on the c-file.',done:g=>movedFT(g,'b4','b5')||at(g,'b5','wP'),try:[{from:'b4',to:'b5'}]}]},
+ london:{wrap:'Bishop on d3, king castled, knight on e5 supported by f4, queen heading for the kingside. That\'s the London attacking set-up. Next ideas: Rf3 and a rook lift toward h3.',plan:[BISHOP_D3,CASTLE_W,
+   {t:'Knight to e5',ask:'Find the strong central square for your f3 knight.',why:'On e5 the knight is hard to remove and eyes f7 and d7.',done:g=>at(g,'e5','wN'),try:[{from:'f3',to:'e5'},{p:'n',to:'e5'}]},
+   {t:'f4: support the knight',ask:'Back up the e5 knight with a pawn and gain kingside space.',why:'f4 cements the knight and prepares a rook lift or a kingside attack.',done:g=>at(g,'f4','wP')||movedFT(g,'f2','f4'),try:[{from:'f2',to:'f4'}]},
+   {t:'Queen to the kingside',ask:'Bring your queen toward Black\'s king.',why:'From f3 the queen can swing to h3 or g3 and join the attack.',done:g=>has(g,'wQ',['f3','h5','g4','e2']),try:[{from:'d1',to:'f3'},{from:'d1',to:'e2'}]}]},
+ najdorf:{wrap:'...e5, the bishops out, king castled and ...b5. That\'s the Najdorf plan: solid in the centre, active on the queenside. Your counterplay comes down the c-file and with ...d5 when it\'s safe.',plan:[
+   {t:'...e5: claim central space',ask:'Push White\'s knight away from d4 with a pawn.',why:'...e5 gains space and chases the d4 knight. The d5 square becomes the key square in the fight.',done:g=>has(g,'bP',['e5','e6'])||movedFT(g,'e7'),try:[{from:'e7',to:'e5'},{from:'e7',to:'e6'}]},
+   {t:'Develop the f8 bishop',ask:'Get your kingside bishop out so you can castle.',why:'Be7 is modest but solid. It guards the king and prepares castling.',done:g=>!at(g,'f8','bB'),try:[{from:'f8',to:'e7'},{from:'f8',to:'g7'}]},
+   CASTLE_B,
+   {t:'Bishop to e6',ask:'Develop the light-squared bishop toward the centre.',why:'On e6 the bishop fights for d5, the most important square in this structure.',done:g=>!at(g,'c8','bB'),try:[{from:'c8',to:'e6'},{from:'c8',to:'d7'},{from:'c8',to:'b7'}]},
+   {t:'Knight to d7',ask:'Bring the last knight into play without blocking your bishop.',why:'From d7 the knight supports e5 and can jump to b6 or c5.',done:g=>!at(g,'b8','bN'),try:[{from:'b8',to:'d7'},{from:'b8',to:'c6'}]},
+   {t:'...b5: queenside expansion',ask:'Gain space on the side where you attack.',why:'...b5 grabs queenside space and prepares ...b4 to chase White\'s c3 knight away from d5.',done:g=>movedFT(g,'b7','b5')||at(g,'b5','bP'),try:[{from:'b7',to:'b5'}]}]},
+ scholar:{wrap:'That\'s Scholar\'s Mate. Know it mainly so you never fall for it: against ...g6 or ...Qe7 the early queen just becomes a target. Try "Stopping Scholar\'s Mate" next.',plan:null},
+ scholardef:{wrap:'Threat blocked, pieces out, king safe. That\'s why the early queen raid fails against careful play: the queen gets chased while you develop.',plan:[
+   {t:'Fianchetto the f8 bishop',ask:'Your g6 pawn left a perfect home for the dark-squared bishop. Use it.',why:'On g7 the bishop guards your king and eyes the long diagonal.',done:g=>!at(g,'f8','bB'),try:[{from:'f8',to:'g7'},{from:'f8',to:'c5'},{from:'f8',to:'e7'}]},
+   CASTLE_B,
+   {t:'Open the c8 bishop: ...d6',ask:'Support e5 and open a path for your last bishop.',why:'...d6 holds e5 firmly and frees the c8 bishop.',done:g=>movedFT(g,'d7'),try:[{from:'d7',to:'d6'},{from:'d7',to:'d5'}]},
+   {t:'Develop the c8 bishop',ask:'Bring your last minor piece into play, ideally with a threat.',why:'Every piece is now out, and you have the easier game.',done:g=>!at(g,'c8','bB'),try:[{from:'c8',to:'g4'},{from:'c8',to:'e6'},{from:'c8',to:'d7'}]}]},
+ kp:{wrap:'King first, opposition, then the pawn. That technique wins every pawn ending of this type.',plan:[
+   {t:'King to the sixth rank',ask:'Lead with your king. Get it to the sixth rank in front of the pawn, using the opposition.',why:'With your king on the sixth in front of the pawn, the win is guaranteed (except with a rook pawn).',done:g=>has(g,'wK',['c6','d6','e6','f6','g6','d7','e7','f7'])},
+   {t:'Escort the pawn',ask:'Now push the pawn, keeping your king next to it.',why:'The king clears the way and guards the squares in front of the pawn.',done:g=>has(g,'wP',['e6','e7'])||!!findPiece(g,'wQ')},
+   {t:'Promote',ask:'Queen the pawn. Watch out for stalemate after it.',why:'Once the queening square is covered by your king, the pawn walks in.',done:g=>!!findPiece(g,'wQ')}]},
+ lucena:{wrap:'Check, bridge, step out, block. Learn those four words and you\'ll win this ending every time.',guide:lucenaGuide,plan:[
+   {t:'Check the king away',ask:'Your king is stuck in front of the pawn. First push Black\'s king one more file away with a rook check.',why:'With Black\'s king two files away, it can\'t help stop the pawn.',done:g=>{ const k=findPiece(g,'bK'); return !!k && k.charCodeAt(0)>=101; }},
+   {t:'Build the bridge',ask:'Bring your rook to the fourth rank. It will block checks later.',why:'This is the bridge: from the fourth rank the rook can step across to shield your king.',done:g=>{ const r=findPiece(g,'wR'); return !!r && r[1]==='4'; }},
+   {t:'Walk the king out',ask:'Now step out from in front of the pawn.',why:'Your king needs to leave b8 so the pawn can promote. The rook on the fourth rank is ready for the checks.',done:g=>!at(g,'b8','wK')},
+   {t:'Shelter from the checks',ask:'When the checks come, zig-zag down toward your rook, then block with it.',why:'Each step brings the king nearer the rook. When the next check comes, the rook steps in front and the checks are over.',done:g=>!!findPiece(g,'wQ')||(()=>{ const r=findPiece(g,'wR'), k=findPiece(g,'wK'); return !!r&&!!k&&r[1]==='4'&&k[1]==='5'&&r[0]===k[0]; })()},
+   {t:'Promote',ask:'The way is clear. Queen the pawn.',why:'Your king guards the queening square, or the rook has shut off the checks.',done:g=>!!findPiece(g,'wQ')}]}
+};
+function lucenaDefence(g){ // textbook defence: keep checking with the rook when it is safe to do so
+  const ms=g.moves({verbose:true}).filter(m=>m.piece==='r'&&m.san.indexOf('+')>=0);
+  const safe=ms.filter(m=>{ const t=new Chess(g.fen()); t.move(m); const P=new Pos(t.fen()), i=SQI(m.to); return !P.attacked(i,0)||P.attacked(i,BLACK); });
+  safe.sort((a,b)=>Math.abs(+b.to[1]-+findPiece(g,'wK')[1])-Math.abs(+a.to[1]-+findPiece(g,'wK')[1])); // check from a distance
+  return safe[0]||null;
+}
+function lucenaGuide(g){
+  const ms=g.moves({verbose:true}), wk=findPiece(g,'wK'), wr=findPiece(g,'wR'), bk=findPiece(g,'bK'), wp=findPiece(g,'wP');
+  if(!wk||!wr||!wp||!bk) return null;
+  const st=S.lesson.plan, lab=i=>`Step ${i+1} of ${st.length}: ${st[i].t}.`, out=(mv,i,idea,why)=>({mv,idea:idea||st[i].ask,why:why||st[i].why,label:lab(i)});
+  const safe=(m,q)=>{ const t=new Chess(g.fen()); t.move(m); const P=new Pos(t.fen()), i=SQI(q); return !P.attacked(i,BLACK)||P.attacked(i,0); };
+  const dist=(a,b)=>Math.max(Math.abs(a.charCodeAt(0)-b.charCodeAt(0)),Math.abs(+a[1]-+b[1]));
+  const prom=ms.find(m=>m.promotion==='q'); if(prom&&safe(prom,prom.to)) return out(prom,4);
+  if(!g.in_check()){ // keep the rook out of the enemy king's reach
+    const P=new Pos(g.fen()); if(P.attacked(SQI(wr),BLACK)&&!P.attacked(SQI(wr),0)){
+      const rm=ms.filter(m=>m.piece==='r'&&m.to[1]===wr[1]&&safe(m,m.to)).sort((a,b)=>dist(b.to,bk)-dist(a.to,bk));
+      if(rm.length) return out(rm[0],3,'Their king is going after your rook. Move it away along the rank.','The rook stays on its rank, ready to block, but out of the king\'s reach.'); } }
+  if(g.in_check()){
+    const blk=ms.find(m=>m.piece==='r'&&dist(m.to,wk)===1&&safe(m,m.to));
+    if(blk) return out(blk,3,'Another check. This time your rook can step in front of your king.','The block ends the checks: your king guards the rook, and the pawn promotes next.');
+    const km=ms.filter(m=>m.piece==='k'&&safe(m,m.to));
+    let mv=km.find(m=>m.to===wp[0]+(+wr[1]+1));
+    if(!mv){ const c=km.filter(m=>dist(m.to,wp)===1).sort((a,b)=>(+a.to[1])-(+b.to[1])||dist(a.to,wr)-dist(b.to,wr)); mv=c[0]; }
+    if(mv) return out(mv,3,'You\'re in check. Step down toward your rook while staying close to the pawn.','Each step brings the king nearer the rook, until the rook can block a check.');
+    return null;
+  }
+  if(wk[0]===wp[0]&&wk[1]==='8'){
+    if(bk.charCodeAt(0)<101){ const ck=ms.find(m=>m.piece==='r'&&m.to[0]===bk[0]&&m.san.indexOf('+')>=0&&safe(m,m.to)); if(ck) return out(ck,0); }
+    if(wr[1]!=='4'){ const r4=ms.find(m=>m.piece==='r'&&m.to[1]==='4'&&m.to[0]===wr[0]&&safe(m,m.to))||ms.find(m=>m.piece==='r'&&m.to[1]==='4'&&safe(m,m.to)); if(r4) return out(r4,1); }
+    const step=ms.find(m=>m.piece==='k'&&m.to===String.fromCharCode(wp.charCodeAt(0)+1)+'7'&&safe(m,m.to))||ms.find(m=>m.piece==='k'&&m.to[1]==='7'&&safe(m,m.to));
+    if(step) return out(step,2);
+  }
+  if(wk[1]!=='8'||wk[0]!==wp[0]){
+    const br=findPiece(g,'bR');
+    if(br&&br[0]===wp[0]&&+br[1]<+wp[1]){ const sh=ms.find(m=>m.piece==='r'&&m.to[0]===wp[0]&&+m.to[1]>+br[1]&&+m.to[1]<+wp[1]&&safe(m,m.to)); if(sh) return out(sh,3,'Their rook is behind your pawn. Put your rook in the way.','With your rook between their rook and the pawn, the queening square is safe.'); }
+    const q=wp[0]+'8'; const near=ms.filter(m=>m.piece==='k'&&safe(m,m.to)&&dist(m.to,wp)<=1).sort((a,b)=>dist(a.to,q)-dist(b.to,q));
+    if(near.length&&dist(near[0].to,q)===1&&dist(wk,q)>1) return out(near[0],3,'Bring your king next to the queening square so it can cover the promotion.','With the king guarding the promotion square, the pawn can queen safely.');
+  }
+  return null;
+}
+LESSONS.forEach(L=>{ const P=PLANS[L.id]; if(P){ if(P.plan) L.plan=P.plan; L.wrap=P.wrap; if(P.guide) L.guideFn=P.guide; } });
+/*LESSONS END*/
+
+const $=id=>document.getElementById(id);
+const GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const VS='︎';
+const FILES='abcdefgh';
+const S={planStall:0,planStallStep:-1,planDone:{},stratDone:false,guideOn:true,guide:null,arrow:null,mode:'coach',game:new Chess(),lesson:LESSONS[0],user:'w',orient:'w',level:2,sel:null,hint:null,busy:false,feed:[],marks:{},pStep:0,done:false,evalCp:0,result:null,net:null,autoFlip:false};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null}}
+const tick=(ms=30)=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Board ---------- */
+function sqAt(r,c){ return S.orient==='w' ? FILES[c]+(8-r) : FILES[7-c]+(r+1); }
+function legalFrom(sq){ return S.game.moves({square:sq,verbose:true}); }
+function canMoveNow(){
+  if(S.busy||S.result) return false;
+  const t=S.game.turn();
+  if(S.mode==='local') return true;
+  if(S.mode==='online') return S.net && S.net.seat===t && S.net.started;
+  if(S.done) return false;
+  return t===S.user;
+}
+function renderBoard(){
+  const b=$('board'), g=S.game, hist=g.history({verbose:true}), last=hist[hist.length-1];
+  const targets = S.sel ? legalFrom(S.sel) : [];
+  let kingSq=null;
+  if(g.in_check()){ const bd=g.board(); for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=bd[r][c]; if(p&&p.type==='k'&&p.color===g.turn()) kingSq=FILES[c]+(8-r);} }
+  let h='';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const sq=sqAt(r,c), fi=FILES.indexOf(sq[0]), rk=+sq[1], light=(fi+rk)%2===1;
+    const cls=['sq',light?'l':'d'];
+    if(last&&(last.from===sq||last.to===sq)) cls.push('last');
+    if(S.sel===sq) cls.push('sel');
+    if(S.hint&&(S.hint.from===sq||S.hint.to===sq)) cls.push('hint');
+    if(kingSq===sq) cls.push('check');
+    const p=g.get(sq);
+    let inner='';
+    if(c===0) inner+=`<span class="co rk">${rk}</span>`;
+    if(r===7) inner+=`<span class="co fl">${sq[0]}</span>`;
+    if(p) inner+=`<span class="pc ${p.color}" data-sq="${sq}">${GLYPH[p.type]}${VS}</span>`;
+    const t=targets.find(m=>m.to===sq);
+    if(t) inner+= p ? '<span class="ring"></span>' : '<span class="dot"></span>';
+    h+=`<div class="${cls.join(' ')}" data-sq="${sq}" role="gridcell" aria-label="${sq}${p?' '+(p.color==='w'?'white ':'black ')+({k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'})[p.type]:''}">${inner}</div>`;
+  }
+  if(S.arrow){ const c=sq=>{ const f=FILES.indexOf(sq[0]), r=+sq[1]; return S.orient==='w'?[f+.5,8-r+.5]:[7-f+.5,r-1+.5]; };
+    const [x1,y1]=c(S.arrow.from), [x2,y2]=c(S.arrow.to); const L=Math.hypot(x2-x1,y2-y1), k=(L-.32)/L;
+    h+=`<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true"><defs><marker id="ah" markerWidth="3.2" markerHeight="3.2" refX="1.2" refY="1.6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L3.2,1.6 L0,3.2 z" fill="#e0862b"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x1+(x2-x1)*k}" y2="${y1+(y2-y1)*k}" stroke="#e0862b" stroke-opacity=".88" stroke-width=".2" stroke-linecap="round" marker-end="url(#ah)"/></svg>`; }
+  if(S.result) h+=`<div class="result"><h2>${esc(S.result.title)}</h2><p>${esc(S.result.sub)}</p><button class="btn primary" id="againBtn">${S.mode==='online'?'Close':'Play again'}</button></div>`;
+  b.innerHTML=h;
+  const again=$('againBtn'); if(again) again.onclick=()=>{ if(S.mode==='online'){S.result=null;render();} else newGame(); };
+}
+function sqFromPoint(x,y){
+  const r=$('board').getBoundingClientRect(); const sz=r.width/8;
+  const c=Math.floor((x-r.left)/sz), rr=Math.floor((y-r.top)/sz);
+  if(c<0||c>7||rr<0||rr>7) return null; return sqAt(rr,c);
+}
+let drag=null;
+$('board').addEventListener('pointerdown',e=>{
+  if(e.button!==0) return;
+  const sq=sqFromPoint(e.clientX,e.clientY); if(!sq) return;
+  const p=S.game.get(sq);
+  if(S.sel && S.sel!==sq && legalFrom(S.sel).some(m=>m.to===sq)){ tryMove(S.sel,sq); return; }
+  if(p && p.color===S.game.turn() && canMoveNow()){
+    S.sel=sq; S.hint=null; renderBoard();
+    const el=$('board').querySelector(`.pc[data-sq="${sq}"]`);
+    drag={from:sq,el,x:e.clientX,y:e.clientY,moved:false};
+    if(el) el.classList.add('drag');
+    $('board').setPointerCapture(e.pointerId);
+  } else { S.sel=null; renderBoard(); }
+});
+$('board').addEventListener('pointermove',e=>{
+  if(!drag||!drag.el) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>4) drag.moved=true;
+  drag.el.style.transform=`translate(${dx}px,${dy}px)`;
+});
+function endDrag(e){
+  if(!drag) return; const d=drag; drag=null;
+  if(d.el){ d.el.style.transform=''; d.el.classList.remove('drag'); }
+  const to=sqFromPoint(e.clientX,e.clientY);
+  if(d.moved && to && to!==d.from) tryMove(d.from,to);
+}
+$('board').addEventListener('pointerup',endDrag);
+$('board').addEventListener('pointercancel',e=>{ if(drag&&drag.el){drag.el.style.transform='';drag.el.classList.remove('drag');} drag=null; });
+
+/* ---------- Moves ---------- */
+function uciList(g=S.game){ return g.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||'')); }
+function tryMove(from,to){
+  if(!canMoveNow()) return;
+  const prevFen=S.game.fen();
+  const m=S.game.move({from,to,promotion:'q'});
+  S.sel=null;
+  if(!m){ render(); return; }
+  S.hint=null; S.arrow=null; S.guide=null;
+  render();
+  if(S.mode==='coach') afterUserMove(prevFen,m);
+  else if(S.mode==='online'){ sendState(); checkEnd(); }
+  else { checkEnd(); if(S.autoFlip&&!S.result){ S.orient=S.game.turn(); render(); } }
+}
+function checkEnd(){
+  const g=S.game;
+  if(!g.game_over()) return false;
+  let title='Draw', sub='';
+  if(g.in_checkmate()){ const winner=g.turn()==='w'?'Black':'White'; title=winner+' wins'; sub='Checkmate'; }
+  else if(g.in_stalemate()) sub='Stalemate';
+  else if(g.in_threefold_repetition()) sub='Threefold repetition';
+  else if(g.insufficient_material()) sub='Insufficient material';
+  else sub='Fifty-move rule';
+  S.result={title,sub}; render(); return true;
+}
+function plyOf(){ return S.game.history().length-1; }
+function onBook(){
+  const L=S.lesson; if(!L.book) return false;
+  const h=S.game.history(); if(h.length>L.book.length) return false;
+  return h.every((s,i)=>s===L.book[i]);
+}
+const PNAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+function grade(loss){ return loss<=15?'best':loss<=60?'good':loss<=130?'inaccuracy':loss<=300?'mistake':'blunder'; }
+const TAGTEXT={you:'You',ask:'Vik',best:'Best',good:'Good',book:'Book',inaccuracy:'Inaccuracy',mistake:'Mistake',blunder:'Blunder',lesson:'Vik',coach:'Vik',solved:'Solved'};
+function principleTips(m){
+  const tips=[]; const h=S.game.history({verbose:true}); const mine=h.filter(x=>x.color===m.color); const n=mine.length;
+  if(n<=6 && m.piece==='q') tips.push('Bringing the queen out this early lets your opponent develop with tempo by attacking it.');
+  if(n<=6 && m.piece==='p' && (m.from[0]==='a'||m.from[0]==='h') && !m.captured) tips.push('Edge-pawn moves rarely help the opening. Develop a piece or claim the centre.');
+  if(n<=8 && (m.piece==='n'||m.piece==='b') && mine.slice(0,-1).some(x=>x.to===m.from) && !m.captured) tips.push('Same piece moved twice in the opening. Usually better to bring a new piece out.');
+  if(n===10){ const kHome=S.game.get(m.color==='w'?'e1':'e8'); if(kHome&&kHome.type==='k') tips.push('Move 10 and your king is still in the centre. Look for a chance to castle.'); }
+  return tips;
+}
+function explainLoss(prevFen,m,best){
+  const parts=[];
+  const bm=best.m;
+  if(best.s>MATE-100) parts.push(`<span class="mv">${bm.san}</span> led to a forced mate.`);
+  else if(bm.captured && bm.san!==m.san) parts.push(`<span class="mv">${bm.san}</span> was stronger: it wins the ${PNAME[bm.captured]} on ${bm.to}.`);
+  else parts.push(`<span class="mv">${bm.san}</span> was stronger.`);
+  const g2=new Chess(S.game.fen()); const reply=bestMove(g2,3);
+  if(reply){
+    if(reply.s>MATE-100) parts.push(`Now your opponent has a forced mate starting with <span class="mv">${reply.m.san}</span>.`);
+    else if(reply.m.captured){ parts.push(`Your ${PNAME[reply.m.captured]} on ${reply.m.to} can be taken with <span class="mv">${reply.m.san}</span>.`); }
+  }
+  return parts.join(' ');
+}
+async function afterUserMove(prevFen,m){
+  const L=S.lesson; S.busy=true; setStatus('Vik is thinking…'); await tick();
+  if(L.type==='puzzle'){ await puzzleMove(m); S.busy=false; render(); return; }
+  const ply=plyOf();
+  const wasBook = L.book && ply<L.book.length && S.game.history().slice(0,ply).every((s,i)=>s===L.book[i]);
+  if(wasBook && m.san===L.book[ply]){
+    S.marks[ply]='book'; addFeed('book',`${pick(VOICE.book)} <span class="mv">${m.san}</span>: ${esc(L.notes[ply])}`);
+  } else {
+    const scores=rootScores(new Chess(prevFen),3); const best=scores[0]; const mine=scores.find(x=>x.m.san===m.san)||best;
+    const cl=x=>Math.max(-1500,Math.min(1500,x));
+    const loss=cl(best.s)-cl(mine.s); const t=grade(loss); S.marks[ply]=t;
+    let txt = t==='best' ? `<span class="mv">${m.san}</span> is the coach's top choice here.` : t==='good' ? `<span class="mv">${m.san}</span> is a solid move. <span class="mv">${best.m.san}</span> was slightly more precise.` : `<span class="mv">${m.san}</span> ${t==='inaccuracy'?'gives away a little.':'costs you.'} ${explainLoss(prevFen,m,best)}`;
+    if(wasBook) txt+=` The main line is <span class="mv">${L.book[ply]}</span>: ${esc(L.notes[ply])}`;
+    const tips=principleTips(m); if(tips.length) txt+=' '+esc(tips[0]);
+    addFeed(t,esc(pick(VOICE[t]))+' '+txt);
+  }
+  updatePlan();
+  if(L.goal==='promote' && m.promotion){ S.done=true; addFeed('solved','Promoted. That\'s how you convert. Restart the lesson to drill it until it\'s automatic.'); S.busy=false; render(); return; }
+  updateEval();
+  if(checkEnd()){ S.busy=false; endgameNote(); return; }
+  await tick(250);
+  await coachMove();
+  S.busy=false; prepareGuide(); render();
+}
+function endgameNote(){
+  const L=S.lesson;
+  if(S.game.in_checkmate()&&S.game.turn()!==S.user&&L.wrap&&!L.plan) addFeed('solved',`Checkmate. ${esc(L.wrap)}`); if(L.type==='endgame' && S.result && S.result.title==='Draw') addFeed('lesson','The defence held to a draw. Try the principles again with New game.'); render();
+}
+async function coachMove(){
+  const g=S.game, L=S.lesson; if(g.game_over()) return;
+  const ply=g.history().length;
+  let mv=null;
+  if(L.book && onBook() && ply<L.book.length){ mv=g.move(L.book[ply]); if(mv){ S.marks[ply]='book'; addFeed('coach',`I play <span class="mv">${mv.san}</span>. ${esc(L.notes[ply])}`);} }
+  if(!mv){
+    let choice;
+    if(L.id==='lucena') choice=lucenaDefence(g)||bestMove(g,5).m;
+    else if(L.type==='endgame'||L.type==='puzzle') choice=bestMove(g,5).m;
+    else if(S.level===1){ const sc=rootScores(g,2); const ok=sc.filter(x=>x.s>=sc[0].s-140); choice=ok[Math.floor(Math.random()*ok.length)].m; }
+    else if(S.level===2){ const sc=rootScores(g,3); const ok=sc.filter(x=>x.s>=sc[0].s-20); choice=ok[Math.floor(Math.random()*ok.length)].m; }
+    else choice=bestMove(g,4).m;
+    mv=g.move({from:choice.from,to:choice.to,promotion:choice.promotion||'q'});
+    if(mv) addFeed('coach',`I play <span class="mv">${mv.san}</span>. ${esc(coachRemark())}`);
+  }
+  updatePlan(); updateEval(); render();
+  if(checkEnd()) endgameNote();
+}
+async function puzzleMove(m){
+  const L=S.lesson, want=L.solution[S.pStep];
+  if(m.san===want || (want.replace(/[+#]/g,'')===m.san.replace(/[+#]/g,''))){
+    S.marks[plyOf()]='best'; S.pStep++; renderPlan();
+    if(S.pStep>=L.solution.length || S.game.in_checkmate()){ S.done=true; addFeed('solved',`There it is. <span class="mv">${m.san}</span> solves it. Tactics are mostly about looking at checks and captures first.`); updateEval(); render(); checkEnd(); return; }
+    addFeed('best',`Yes, <span class="mv">${m.san}</span>. Now finish the job.`);
+    await tick(350); await coachMove(); S.busy=false; prepareGuide();
+  } else {
+    addFeed('mistake',`<span class="mv">${m.san}</span> isn't it. ${esc(L.hint)}`);
+    render(); await tick(700); S.game.undo(); delete S.marks[plyOf()+1]; S.busy=false; prepareGuide(); if(S.guide){ S.guide.visible=true; renderGuide(); }
+  }
+}
+function updateEval(){ S.evalCp=whiteEval(new Chess(S.game.fen())); renderEval(); }
+function renderEval(){
+  const cp=S.evalCp; let pct, label;
+  if(Math.abs(cp)>MATE-200){ pct=cp>0?100:0; label='M'; }
+  else { pct=50+50*(2/(1+Math.exp(-cp/400))-1); label=(Math.abs(cp)/100).toFixed(1); }
+  const shown = S.orient==='w' ? pct : 100-pct;
+  $('evalFill').style.height=shown+'%';
+  const ev=$('evalNum'); ev.textContent=label; ev.classList.toggle('top', (cp<0) === (S.orient==='w'));
+  $('evalFill').style.background = S.orient==='w' ? '#f3eee3' : '#2a2622';
+  $('evalFill').parentElement.style.background = S.orient==='w' ? '#2a2622' : '#f3eee3';
+}
+
+/* ---------- Vik: the coach persona ---------- */
+const VIK_PERSONA='You are Vik, the fictional chess coach in an app called Gambit Club. Character: a world-class player who is relaxed, quietly confident and a little cheeky, with dry humour. Pragmatic: play a good move, then look for a better one. Trusts intuition first, then checks it concretely. Loves squeezing small advantages in endgames. Encouraging but honest, never gushing. Short, casual sentences. You are a fictional character: never claim to be, imitate, or quote any real chess player.';
+const VOICE={
+ best:['Yes. That\'s the move.','Clean. I\'d play that too.','Good. No need to overthink it.','Exactly what I wanted to see.'],
+ good:['Fine move. There was something a bit sharper.','Playable. Not my first choice, but playable.'],
+ inaccuracy:['Hm. A little loose.','That lets me breathe a bit.'],
+ mistake:['That gives me something to work with.','Not ideal. Let\'s see why.'],
+ blunder:['Ouch. Check what I can take before you let go of the piece.','That one hurts. Always ask what your opponent wants.'],
+ book:['Main line. Good.','Book move. You know this.','That\'s the one.'],
+ step:['Good. Next step.','That\'s done. On to the next.','Exactly. Keep going.','Clean. Next.'],
+ quiet:['Your move.','Over to you.','Let\'s see what you do with that.','I\'ll improve my position. Your turn.']
+};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function readPosition(g,b){
+  const m=b.m, L=S.lesson, thr=threatsAgainst(g,S.user), ply=g.history().length, piece=PNAME[m.piece];
+  if(b.s>MATE-100) return {idea:'There\'s a forced mate on the board. Look at every check, one at a time.',why:'It starts a forced mate. When the enemy king is short of squares, checks are the first thing to calculate.'};
+  if(g.in_check()) return {idea:'You\'re in check. Three ways out: move the king, block, or take the checking piece. Pick the one that leaves you healthiest.',why:'It deals with the check and keeps your position in the best shape.'};
+  if(thr.length){ const t=thr[0];
+    const why = m.from===t.sq ? `It moves the ${PNAME[t.type]} out of danger to a useful square.` : m.captured ? 'A counterattack. Taking something of theirs first is stronger than running.' : `It handles the threat to your ${PNAME[t.type]} without losing time.`;
+    return {idea:`Your ${PNAME[t.type]} on ${t.sq} is under attack. Deal with that first, unless you have something stronger.`,why}; }
+  if(m.captured){ const t=new Chess(g.fen()); t.move(m); const P=new Pos(t.fen()); const opp=S.user==='w'?BLACK:0; const safe=!P.attacked(SQI(m.to),opp);
+    const why = safe ? `It picks up a free ${PNAME[m.captured]}.` : PV[m.captured]>PV[m.piece] ? `You give a ${piece} for their ${PNAME[m.captured]}. That trade favours you.` : `It trades on ${m.to}, which leaves you better placed.`;
+    return {idea:'Something in their camp is loose. Count attackers and defenders before you grab.',why}; }
+  if(m.san.indexOf('+')>=0) return {idea:'There\'s a forcing move. Checks first, then captures, then threats.',why:'The check keeps the initiative and limits their replies.'};
+  if(m.flags.indexOf('k')>=0||m.flags.indexOf('q')>=0) return {idea:'Your king is still in the middle. Where would it be safer?',why:'Castling tucks the king away and brings a rook toward the centre.'};
+  if(L.type==='endgame') return {idea:L.hint,why:`It follows the plan for this endgame. ${L.principles[0]}`};
+  if(ply<24&&(m.piece==='n'||m.piece==='b')&&(m.from[1]==='1'||m.from[1]==='8')) return {idea:'Development time. Which piece hasn\'t moved yet and wants a better square?',why:`It brings a new piece into play.`};
+  if(ply<20&&m.piece==='p'&&'cde'.indexOf(m.to[0])>=0) return {idea:'Claim some space in the centre.',why:'More central space gives your pieces better squares.'};
+  if(m.piece==='k') return {idea:'With fewer pieces on the board, the king becomes a fighter. Use it.',why:'An active king is worth a lot in simplified positions.'};
+  return {idea:'No tactics right now. Find your worst piece and give it a better job.',why:'It quietly improves your position. Small edges add up.'};
+}
+const matchT=(t,m)=>(!t.san||m.san.replace(/[+#]/g,'')===t.san)&&(!t.from||m.from===t.from)&&(!t.to||m.to===t.to)&&(!t.p||m.piece===t.p)&&(!t.rank||m.to[1]===String(t.rank))&&(!t.file||m.to[0]===t.file);
+function planGuide(g){
+  const L=S.lesson, st=L.plan, n=st.length;
+  const pending=st.map((x,i)=>({x,i})).filter(o=>!S.planDone[o.i]);
+  if(!pending.length) return null;
+  const lab=o=>`Step ${o.i+1} of ${n}: ${o.x.t}.`;
+  if(L.guideFn){ const r=L.guideFn(g); if(r) return Object.assign(r,{step:r.step!=null?r.step:pending[0].i}); }
+  const sc=rootScores(new Chess(g.fen()),3); if(!sc.length) return null; const best=sc[0];
+  if(g.in_check()||threatsAgainst(g,S.user).length) return {hold:true,step:pending[0].i,best};
+  for(const o of pending){
+    if(!o.x.try){ const b=bestMove(new Chess(g.fen()),5); return {mv:b.m,idea:o.x.ask,why:o.x.why,step:o.i,label:lab(o)}; }
+    for(const t of o.x.try){ const c=sc.find(y=>matchT(t,y.m)); if(c&&c.s>=best.s-70) return {mv:c.m,idea:o.x.ask,why:o.x.why,step:o.i,label:lab(o)}; }
+  }
+  return {hold:true,step:pending[0].i,best};
+}
+function recomputePlan(){
+  const L=S.lesson; const skipped=Object.keys(S.planDone).filter(k=>S.planDone[k]==='skip'); S.planDone={}; S.stratDone=false; S.planStall=0; if(!L.plan) return; if(S.game.history().length) skipped.forEach(k=>S.planDone[k]='skip');
+  const t=new Chess(L.fen||undefined); const mark=()=>L.plan.forEach((x,i)=>{ if(!S.planDone[i]&&x.done(t)) S.planDone[i]=true; });
+  mark(); for(const m of S.game.history({verbose:true})){ t.move({from:m.from,to:m.to,promotion:m.promotion}); mark(); }
+  S.stratDone=L.plan.every((_,i)=>S.planDone[i]);
+}
+function updatePlan(){
+  const L=S.lesson; if(!L.plan||S.mode!=='coach') return;
+  L.plan.forEach((x,i)=>{ if(!S.planDone[i]&&x.done(S.game)){ S.planDone[i]=true; addFeed('solved',`Step ${i+1} done: ${esc(x.t)}. ${esc(pick(VOICE.step))}`); } });
+  if(!S.stratDone&&L.plan.every((_,i)=>S.planDone[i])){ S.stratDone=true; if(L.type!=='endgame') addFeed('solved',`Strategy complete. ${esc(L.wrap)} Play on from here, or restart to drill it again.`); else addFeed('solved',`Lesson complete. ${esc(L.wrap)}`); }
+  renderPlan();
+}
+function renderPlan(){
+  const L=S.lesson, box=$('planBox'), ol=$('planList'); const h=S.game.history();
+  if(S.mode!=='coach'||(!L.plan&&!L.book&&L.type!=='puzzle')){ box.hidden=true; return; }
+  box.hidden=false; let out=''; let curSet=false;
+  const cls=(done)=>{ if(done) return 'done'; if(!curSet){ curSet=true; return 'cur'; } return ''; };
+  if(L.type==='puzzle'){ L.solution.forEach((_,i)=>{ out+=`<li class="${cls(S.pStep>i)}">Find move ${i+1}${L.solution.length>1?' of '+L.solution.length:''}</li>`; }); }
+  if(L.book){
+    const mine=L.book.map((m,i)=>i).filter(i=>(i%2===0)===(L.side==='w')); const on=onBook();
+    const played=mine.filter(i=>i<h.length&&h[i]===L.book[i]).length; const fin=!on||h.length>=L.book.length;
+    out+=`<li class="${cls(fin)}">Main line · ${on?played:played+' (left book)'} of ${mine.length} moves</li>`;
+  }
+  if(L.plan) L.plan.forEach((x,i)=>{ out+= S.planDone[i]==='skip' ? `<li class="skip">${esc(x.t)} (skipped)</li>` : `<li class="${cls(!!S.planDone[i])}">${esc(x.t)}</li>`; });
+  ol.innerHTML=out;
+}
+function prepareGuide(){
+  S.guide=null; S.arrow=null; S.hint=null;
+  const g=S.game, L=S.lesson;
+  if(S.mode!=='coach'||S.done||S.result||g.game_over()||g.turn()!==S.user){ renderGuide(); return; }
+  const ply=g.history().length; let mv=null, idea='', why='';
+  if(L.type==='puzzle'){ const t=new Chess(g.fen()); mv=t.move(L.solution[S.pStep]); idea=L.hint; why=L.summary; }
+  else if(L.book&&onBook()&&ply<L.book.length){ const t=new Chess(g.fen()); mv=t.move(L.book[ply]); idea=(L.ask&&L.ask[ply])||'Follow the main line.'; why=L.notes[ply]; }
+  let label='', step=null;
+  if(mv&&L.book&&!L.type){ const mine=L.book.map((m,i)=>i).filter(i=>(i%2===0)===(L.side==='w')); label=`Main line · move ${mine.indexOf(ply)+1} of ${mine.length}`; }
+  if(mv&&L.type==='puzzle') label=`Puzzle · move ${S.pStep+1} of ${L.solution.length}`;
+  if(!mv&&L.plan&&!S.stratDone){ let r=planGuide(g);
+    const first=L.plan.findIndex((_,i)=>!S.planDone[i]);
+    if(r&&first>=0&&!L.guideFn&&(r.hold||r.step!==first)){ S.planStall=(S.planStallStep===first?S.planStall:0)+1; S.planStallStep=first;
+      if(S.planStall>=5){ S.planDone[first]='skip'; S.planStall=0; addFeed('coach',`Step ${first+1} (${esc(L.plan[first].t)}) isn't on in this game. The position went another way, so we skip it.`); if(L.plan.every((_,i)=>S.planDone[i])){ S.stratDone=true; addFeed('solved',`Strategy complete. ${esc(L.wrap)}`); } renderPlan(); r=S.stratDone?null:planGuide(g); } }
+    else if(r&&!r.hold&&r.step===first) S.planStall=0;
+    if(r&&r.hold){ const b=r.best; mv=b.m; const rp=readPosition(g,b); step=r.step; label='Plan on hold: tactics first'; idea=rp.idea; why=`${rp.why} Then back to step ${r.step+1}: ${L.plan[r.step].t}.`; }
+    else if(r){ mv=r.mv; idea=r.idea; why=r.why; label=r.label; step=r.step; } }
+  if(!mv){ const b=bestMove(new Chess(g.fen()),4); if(!b||!b.m){ renderGuide(); return; } mv=b.m; const r=readPosition(g,b); idea=r.idea; why=r.why; if(L.plan) label='Plan complete · free play'; }
+  S.guide={mv,idea,why,label,step,stage:1,visible:S.guideOn};
+  renderGuide();
+}
+function advanceGuide(){
+  if(!S.guide) prepareGuide(); const G=S.guide; if(!G) return;
+  if(!G.visible) G.visible=true; else if(G.stage<3) G.stage++;
+  S.hint = G.stage>=2 ? {from:G.mv.from,to:G.stage>=3?G.mv.to:'-'} : null;
+  S.arrow = G.stage>=3 ? {from:G.mv.from,to:G.mv.to} : null;
+  renderGuide(); renderBoard();
+}
+function renderGuide(){
+  const el=$('guide'), G=S.guide;
+  if(S.mode!=='coach'){ el.hidden=true; return; }
+  if(!G||!G.visible){
+    el.hidden = !S.guideOn || !(S.busy && S.game.turn()!==S.user);
+    $('gText').innerHTML='<p>Vik is thinking about his reply…</p>'; $('gNext').hidden=true; $('gWhy').hidden=true; ['st1','st2','st3'].forEach(x=>$(x).className=''); return;
+  }
+  el.hidden=false;
+  let h=(G.label?`<p class="glabel">${esc(G.label)}</p>`:'')+`<p>${esc(G.idea)}</p>`;
+  if(G.stage>=2) h+=`<p>Look at your <b>${PNAME[G.mv.piece]}</b> on <b>${G.mv.from}</b>.</p>`;
+  if(G.stage>=3) h+=`<p><span class="mv">${G.mv.san}</span>. ${esc(G.why)}</p>`;
+  $('gText').innerHTML=h;
+  $('gSub').textContent = G.stage===1?'The idea first. Try to find the move yourself.':G.stage===2?'That\'s the piece. Where does it go?':'Play it on the board, or ask why.';
+  ['st1','st2','st3'].forEach((x,i)=>$(x).className = i<G.stage?'on':'');
+  $('gNext').hidden = G.stage>=3; $('gNext').textContent = G.stage===1?'Which piece?':'Show the move';
+  $('gWhy').hidden = !sampleApi || G.stage<3;
+}
+function coachRemark(){
+  const g=S.game; if(g.in_checkmate()) return 'Checkmate.'; if(g.in_check()) return 'Check.';
+  const thr=threatsAgainst(g,S.user); if(thr.length) return `I'm hitting your ${PNAME[thr[0].type]} on ${thr[0].sq}.`;
+  return pick(VOICE.quiet);
+}
+
+/* ---------- Panels ---------- */
+function addFeed(tag,html){ S.feed.unshift({tag,html}); if(S.feed.length>12) S.feed.pop(); renderFeed(); }
+function renderFeed(){
+  $('feed').innerHTML = S.feed.map((f,i)=>`<div class="fb${i>0?' old':''}"><span class="badge t-${f.tag}">${TAGTEXT[f.tag]||f.tag}</span><p class="${f.tag==='ask'?'ask':''}">${f.html}</p></div>`).join('') || '<p class="empty">Make a move and the coach will grade it.</p>';
+}
+function setStatus(t){ $('status').textContent=t; }
+function statusText(){
+  const g=S.game; if(S.result) return S.result.title+' · '+S.result.sub;
+  const side=g.turn()==='w'?'White':'Black';
+  if(S.mode==='online'){ if(!S.net||!S.net.started) return 'Waiting for opponent'; return (S.net.seat===g.turn()?'Your move':'Opponent to move')+(g.in_check()?' · check':''); }
+  if(S.mode==='coach'&&S.lesson.type==='puzzle'&&!S.done) return 'Puzzle · '+side+' to play';
+  return side+' to move'+(g.in_check()?' · check':'');
+}
+function captured(color){ // pieces of `color` missing from the board
+  const start={p:8,n:2,b:2,r:2,q:1}; const cnt={p:0,n:0,b:0,r:0,q:0};
+  S.game.board().forEach(row=>row.forEach(p=>{ if(p&&p.color===color&&p.type!=='k') cnt[p.type]++; }));
+  let out=''; ['q','r','b','n','p'].forEach(t=>{ for(let i=cnt[t];i<start[t];i++) out+=GLYPH[t]+VS; });
+  return out;
+}
+function material(color){ let s=0; S.game.board().forEach(r=>r.forEach(p=>{ if(p&&p.color===color&&p.type!=='k') s+=PV[p.type]; })); return s; }
+function names(){
+  if(S.mode==='coach'){ const lvl={1:'Beginner',2:'Club',3:'Strong'}[S.level]; return S.user==='w'?{w:'You',b:'Vik · '+lvl}:{w:'Vik · '+lvl,b:'You'}; }
+  if(S.mode==='online'&&S.net){ const me=ls('gc-name')||'You'; const opp=S.net.oppName||'Opponent'; if(S.net.seat==='s') return {w:S.net.wName||'White',b:S.net.bName||'Black'}; return S.net.seat==='w'?{w:me+' (you)',b:opp}:{w:opp,b:me+' (you)'}; }
+  return {w:'White',b:'Black'};
+}
+function renderPlayers(){
+  const n=names(); const topC=S.orient==='w'?'b':'w', botC=S.orient==='w'?'w':'b';
+  const strip=c=>{ const opp=c==='w'?'b':'w'; const diff=material(c)-material(opp);
+    return `<div class="pname"><span class="pdot ${c}"></span>${esc(n[c])}<span class="turnflag ${S.game.turn()===c&&!S.result?'on':''}"></span></div><div class="caps">${captured(opp)}${diff>0?`<b>+${Math.round(diff/100)}</b>`:''}</div>`; };
+  $('pTop').innerHTML=strip(topC); $('pBot').innerHTML=strip(botC);
+}
+function renderMoves(){
+  const h=S.game.history(); let out='';
+  for(let i=0;i<h.length;i+=2){
+    const mk=j=>S.marks[j]?`<span class="mk t-${S.marks[j]}" title="${TAGTEXT[S.marks[j]]}"></span>`:'';
+    out+=`<li><span class="n">${i/2+1}.</span><span>${h[i]}${mk(i)}</span><span>${h[i+1]?h[i+1]+mk(i+1):''}</span></li>`;
+  }
+  const ol=$('moveList'); ol.innerHTML=out||'<li class="empty" style="display:block">No moves yet.</li>'; ol.scrollTop=ol.scrollHeight;
+}
+function renderLessonCard(){
+  const L=S.lesson;
+  $('lGroup').textContent=L.group+(L.side&&L.id!=='free'?(L.side==='w'?' · you play White':' · you play Black'):'');
+  $('lTitle').textContent=L.title; $('lSum').textContent=L.summary;
+  $('lPrincList').innerHTML=L.principles.map(p=>`<li>${esc(p)}</li>`).join('');
+  const free=L.id==='free'; $('sideSel').hidden=!free; $('sideLbl').hidden=!free;
+  $('levelSel').disabled = !!L.type;
+}
+function renderControls(){
+  const coach=S.mode==='coach';
+  $('undoBtn').disabled = !(coach||S.mode==='local') || S.busy || S.game.history().length===0 || (coach&&S.lesson.type==='puzzle');
+  $('hintBtn').disabled = !canMoveNow() || S.mode==='online';
+  $('newBtn').textContent = S.mode==='online' ? 'New game' : (S.lesson.id==='free'||S.mode==='local' ? 'New game' : 'Restart lesson');
+  $('newBtn').disabled = S.mode==='online' && !(S.net&&S.net.seat==='w');
+}
+function render(){ renderBoard(); renderPlayers(); renderMoves(); renderControls(); setStatus(S.busy&&S.mode==='coach'?'Vik is thinking…':statusText()); renderGuide(); }
+function renderLessons(){
+  const groups=[...new Set(LESSONS.map(l=>l.group))];
+  $('lessonList').innerHTML=groups.map(g=>`<div class="lgroup"><p class="eyebrow">${g}</p>${LESSONS.filter(l=>l.group===g).map(l=>`<button class="lesson${S.mode==='coach'&&S.lesson.id===l.id?' active':''}" data-id="${l.id}"><strong>${esc(l.title)}</strong><span class="side">${l.id==='free'?'Any':l.side==='w'?'White':'Black'}</span><span>${esc(l.summary)}</span></button>`).join('')}</div>`).join('');
+  $('lessonList').querySelectorAll('.lesson').forEach(b=>b.onclick=()=>{ if(S.mode==='online') leaveOnline(true); S.mode='coach'; showFriendPane(); startLesson(LESSONS.find(l=>l.id===b.dataset.id)); showTab('coach'); });
+}
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t?'true':'false'));
+  ['coach','lessons','friends'].forEach(x=>$('tab-'+x).hidden = x!==t);
+  if(t==='lessons') renderLessons();
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ---------- Game flow ---------- */
+function startLesson(L){
+  S.lesson=L; S.mode='coach'; S.game=new Chess(L.fen||undefined); S.user=L.id==='free'?($('sideSel').value):L.side; S.orient=S.user;
+  S.sel=null; S.hint=null; S.marks={}; S.pStep=0; S.done=false; S.result=null; S.feed=[]; S.busy=false;
+  S.guide=null; S.arrow=null; recomputePlan(); renderPlan();
+  addFeed('lesson', L.type==='puzzle' ? `Vik here. ${esc(L.summary)} Find the winning move for White. Use the guidance if you get stuck.` : L.type==='endgame' ? `Vik here. My favourite part of the game. ${esc(L.summary)} I\'ll walk you through the technique step by step.` : L.id==='free' ? 'Vik here. Full game. I\'ll give you the idea before each move and grade what you play. Reveal more only if you need it.' : `Vik here. ${esc(L.summary)} I\'ll play the main line against you, then guide you through the middlegame plan, one step at a time, until the strategy is complete.`);
+  renderLessonCard(); updateEval(); render();
+  if(S.game.turn()!==S.user) setTimeout(async()=>{ S.busy=true; render(); await tick(300); await coachMove(); S.busy=false; prepareGuide(); render(); },50);
+  else prepareGuide();
+}
+function newGame(){
+  if(S.mode==='coach') startLesson(S.lesson);
+  else if(S.mode==='local'){ S.game=new Chess(); S.result=null; S.sel=null; S.marks={}; S.orient='w'; updateEval(); render(); }
+  else if(S.mode==='online'&&S.net&&S.net.seat==='w'){ S.game=new Chess(); S.result=null; S.net.resigned=null; S.marks={}; sendState(true); updateEval(); render(); }
+}
+$('newBtn').onclick=newGame;
+$('flipBtn').onclick=()=>{ S.orient=S.orient==='w'?'b':'w'; renderEval(); render(); };
+$('undoBtn').onclick=()=>{
+  if(S.busy) return; const g=S.game; S.result=null; S.done=false;
+  if(S.mode==='local'){ g.undo(); }
+  else { g.undo(); delete S.marks[g.history().length]; if(g.turn()!==S.user&&g.history().length){ g.undo(); delete S.marks[g.history().length]; } }
+  S.sel=null; S.hint=null; if(S.mode==='coach'){ recomputePlan(); renderPlan(); } updateEval(); render();
+  if(S.mode==='coach'&&g.turn()!==S.user){ S.busy=true; render(); setTimeout(async()=>{ await coachMove(); S.busy=false; prepareGuide(); render(); },200); }
+  else prepareGuide();
+};
+$('hintBtn').onclick=async()=>{
+  if(!canMoveNow()) return;
+  if(S.mode==='coach'){ advanceGuide(); return; } S.busy=true; setStatus('Looking for a hint…'); await tick();
+  const L=S.lesson; let mv=null;
+  if(S.mode==='coach' && L.type==='puzzle'){ const t=new Chess(S.game.fen()); mv=t.move(L.solution[S.pStep]); }
+  else if(S.mode==='coach' && onBook() && S.game.history().length<L.book.length){ const t=new Chess(S.game.fen()); mv=t.move(L.book[S.game.history().length]); }
+  if(!mv){ const b=bestMove(new Chess(S.game.fen()),4); mv=b&&b.m; }
+  S.busy=false; S.hint=mv?{from:mv.from,to:mv.to}:null;
+  if(mv && S.mode==='coach') addFeed('coach',`Hint: look at the ${PNAME[mv.piece]} on ${mv.from}.`);
+  render();
+};
+$('levelSel').onchange=e=>{ S.level=+e.target.value; ls('gc-level',e.target.value); renderPlayers(); };
+$('sideSel').onchange=()=>{ if(S.lesson.id==='free') startLesson(S.lesson); };
+
+/* ---------- Ask Claude (coach explanation) ---------- */
+let sampleApi=null;
+async function askCoach(question){
+  if(!sampleApi) return;
+  const L=S.lesson, g=S.game; const btn=$('askBtn'); btn.disabled=true; $('gWhy').disabled=true;
+  const best=bestMove(new Chess(g.fen()),4);
+  const h=g.history(); const G=S.guide;
+  const q=(question||'').trim() || 'What is the key idea in this position, and what should I aim for next?';
+  if(question) S.feed.unshift({tag:'you',html:esc(q)});
+  const prompt=`${VIK_PERSONA}\n\nLesson: ${L.title}. ${L.summary}\nLesson principles: ${L.principles.join(' ')}\nThe student plays ${S.user==='w'?'White':'Black'}.\nMoves so far (SAN): ${h.join(' ')||'(none)'}\nCurrent FEN: ${g.fen()}\nSide to move: ${g.turn()==='w'?'White':'Black'}.\nA shallow engine (4 plies, may be imprecise) suggests ${best&&best.m?best.m.san:'n/a'}; evaluation ${(S.evalCp/100).toFixed(1)} pawns from White's view.${G?`\nThe move you are guiding the student toward: ${G.mv.san}. Your one-line reason: ${G.why}`:''}\n\nThe student asks: "${q}"\n\nAnswer in character as Vik, in at most 4 short sentences. Teach the idea behind the move, not just the move: what it does, what it prevents, and the plan after it. Mention at most two concrete moves. If the engine hint looks doubtful, say so. No headings or lists.`;
+  const item={tag:'ask',html:'Thinking…'}; S.feed.unshift(item); renderFeed();
+  try{
+    const r=await sampleApi(prompt,{modelTier:'quick',cache:false,onText:({text})=>{ item.html=esc(text); renderFeed(); }});
+    item.html=esc(r.text); renderFeed();
+  }catch(err){
+    item.html = err&&err.code==='not_granted' ? 'I need permission to ask Claude for these explanations. Allow it in the page permissions to talk it through.' : err&&err.code==='rate_limited' ? 'Too many questions at once. Give it a minute.' : 'That didn\'t come through. Try again.';
+    renderFeed(); if(err&&err.code==='not_granted'){ $('askRow').hidden=true; sampleApi=null; renderGuide(); }
+  }
+  btn.disabled=false; $('gWhy').disabled=false; $('askIn').value='';
+}
+$('askBtn').onclick=()=>askCoach($('askIn').value);
+$('askIn').addEventListener('keydown',e=>{ if(e.key==='Enter') askCoach($('askIn').value); });
+$('gNext').onclick=advanceGuide;
+$('gWhy').onclick=()=>{ const G=S.guide; askCoach(G?`Why is ${G.mv.san} the right move here? Talk me through the idea.`:''); };
+$('guideOn').onchange=e=>{ S.guideOn=e.target.checked; ls('gc-guide',S.guideOn?'1':'0'); if(S.guide){ S.guide.visible=S.guideOn||S.guide.stage>1; } renderGuide(); };
+
+
+/* ---------- Friends: local + online ---------- */
+function showFriendPane(){
+  $('fIdle').hidden = S.mode==='online'||S.mode==='local';
+  $('fGame').hidden = S.mode!=='online';
+  $('fLocal').hidden = S.mode!=='local';
+}
+$('nameIn').value = ls('gc-name')||'';
+$('nameIn').oninput=e=>ls('gc-name',e.target.value.trim());
+$('localBtn').onclick=()=>{ S.mode='local'; S.game=new Chess(); S.result=null; S.marks={}; S.sel=null; S.orient='w'; S.busy=false; showFriendPane(); updateEval(); render(); };
+$('leaveLocal').onclick=()=>{ showFriendPane(); startLesson(LESSONS[0]); S.mode='coach'; showFriendPane(); showTab('coach'); };
+$('autoFlip').onchange=e=>{ S.autoFlip=e.target.checked; };
+
+/* ---------- Online play over WebRTC (PeerJS) ----------
+   The host's game code is its peer id. Moves travel directly between the two
+   browsers; the free PeerJS broker only introduces them. */
+const PEER_PREFIX='gambitclub-v1-';
+const PAGE_URL=location.origin+location.pathname;
+function fErr(id,msg){ const el=$(id); el.textContent=msg||''; el.hidden=!msg; }
+function newCode(){ const a='abcdefghjkmnpqrstuvwxyz23456789'; let s=''; for(let i=0;i<5;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+function inviteLink(code){ return PAGE_URL+'?join='+code; }
+function peerAvailable(){ return typeof window.Peer==='function'; }
+
+function goOnline(code,seat){
+  fErr('fErr','');
+  if(!peerAvailable()){ fErr('fErr','Live play couldn\'t load. Check your connection and reload the page.'); return; }
+  code=code.toLowerCase();
+  if(S.net) leaveOnline(true);
+  S.mode='online';
+  const n=S.net={code,seat,started:false,conn:null,peer:null,oppName:null,connected:false,closed:false,retries:0,timer:null};
+  let saved=null; try{ saved=JSON.parse(ls('gc-game-'+code)||'null'); }catch(e){}
+  S.game=new Chess(); if(saved&&saved.moves) replay(saved.moves);
+  S.result=null; S.marks={}; S.sel=null; S.hint=null; S.orient=seat==='b'?'b':'w';
+  $('codeOut').textContent=code.toUpperCase(); showFriendPane(); showTab('friends'); updateEval(); renderPeers(); render();
+  ls('gc-last',JSON.stringify({code,seat}));
+  openPeer(n);
+}
+function openPeer(n){
+  if(S.net!==n||n.closed) return;
+  const peer = n.seat==='w' ? new Peer(PEER_PREFIX+n.code,{debug:0}) : new Peer({debug:0});
+  n.peer=peer;
+  peer.on('open',()=>{
+    if(S.net!==n) return; n.retries=0; fErr('gErr','');
+    if(n.seat==='w') renderPeers(); else connectToHost(n);
+  });
+  peer.on('connection',c=>{
+    if(S.net!==n||n.seat!=='w') { c.close(); return; }
+    if(n.conn&&n.conn.open&&n.conn!==c){ c.on('open',()=>{ c.send({t:'full'}); setTimeout(()=>c.close(),300); }); return; }
+    attachConn(n,c);
+  });
+  peer.on('disconnected',()=>{ if(S.net===n&&!n.closed) setTimeout(()=>{ try{ peer.reconnect(); }catch(e){} },1500); });
+  peer.on('error',e=>{
+    if(S.net!==n) return;
+    const t=e&&e.type;
+    if(t==='unavailable-id'){ // the host's code is still held from a previous visit
+      if(n.retries++<6){ fErr('gErr','Reclaiming your game code…'); try{ peer.destroy(); }catch(_){} setTimeout(()=>openPeer(n),3000); }
+      else { fErr('gErr','That game code is in use somewhere else. Leave and create a new game.'); }
+      return;
+    }
+    if(t==='peer-unavailable'){ fErr('gErr', n.seat==='b' ? 'No game with that code yet. Check the code, or ask your friend to open the game first. Retrying…' : 'Couldn\'t reach your friend.'); if(n.seat==='b') scheduleRetry(n); return; }
+    if(t==='browser-incompatible'){ fErr('gErr','This browser can\'t play live games. Try a current Chrome, Safari or Firefox.'); return; }
+    if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){ fErr('gErr','Connection trouble. Reconnecting…'); scheduleRetry(n); return; }
+    fErr('gErr','Something went wrong with the connection ('+(t||'unknown')+'). Reconnecting…'); scheduleRetry(n);
+  });
+}
+function scheduleRetry(n){
+  if(S.net!==n||n.closed||n.timer) return;
+  n.timer=setTimeout(()=>{ n.timer=null; if(S.net!==n||n.closed) return;
+    if(n.peer&&!n.peer.destroyed&&!n.peer.disconnected&&n.seat==='b') connectToHost(n);
+    else { try{ n.peer&&n.peer.destroy(); }catch(e){} openPeer(n); } },4000);
+}
+function connectToHost(n){
+  if(S.net!==n||n.closed||!n.peer||n.peer.destroyed) return;
+  const c=n.peer.connect(PEER_PREFIX+n.code,{reliable:true,metadata:{name:ls('gc-name')||''}});
+  attachConn(n,c);
+}
+function attachConn(n,c){
+  const prev=n.conn; n.conn=c;
+  if(prev&&prev!==c){ try{ prev.close(); }catch(e){} }
+  c.on('open',()=>{
+    if(S.net!==n||n.conn!==c) return;
+    n.connected=true; fErr('gErr','');
+    c.send({t:'hello',name:ls('gc-name')||'',seat:n.seat});
+    if(n.seat==='w'||S.game.history().length) sendState();
+    renderPeers(); render();
+  });
+  c.on('data',d=>{ if(S.net!==n||n.conn!==c||!d||typeof d!=='object') return; onPeerData(n,d); });
+  c.on('close',()=>{ if(S.net!==n||n.conn!==c) return; n.connected=false; renderPeers(); render();
+    if(n.seat==='b'&&!n.closed){ fErr('gErr','Lost the connection to your friend. Reconnecting…'); scheduleRetry(n); } });
+  c.on('error',()=>{ if(S.net===n&&n.conn===c){ n.connected=false; renderPeers(); if(n.seat==='b') scheduleRetry(n); } });
+}
+function onPeerData(n,d){
+  if(d.t==='hello'){ n.oppName=String(d.name||'').slice(0,20)||null; n.started=true; renderPeers(); render(); }
+  else if(d.t==='state') applyRemote(d);
+  else if(d.t==='resign'){ const col=d.color==='w'?'w':'b'; S.result={title:(col==='w'?'Black':'White')+' wins',sub:(col==='w'?'White':'Black')+' resigned'}; render(); }
+  else if(d.t==='full'){ n.closed=true; fErr('gErr','That game already has two players.'); renderPeers(); }
+}
+function peerSend(obj){ const n=S.net; if(n&&n.conn&&n.conn.open){ try{ n.conn.send(obj); return true; }catch(e){} } return false; }
+function renderPeers(){
+  const n=S.net; if(!n) return;
+  const me=esc(ls('gc-name')||'You'), side=n.seat==='w'?'White':'Black';
+  const ready = n.seat==='w' ? (n.peer&&n.peer.open) : n.connected;
+  $('peers').innerHTML = `<div class="peer"><span class="live ${ready?'on':''}"></span>${me} · ${side}${ready?'':' · connecting…'}</div>` +
+    (n.connected?`<div class="peer"><span class="live on"></span>${esc(n.oppName||'Your friend')} · ${n.seat==='w'?'Black':'White'}</div>`
+      :`<div class="peer"><span class="live"></span>${n.seat==='w'?'Waiting for your friend to open the invite':'Looking for the game…'}</div>`);
+  $('seatNote').textContent = 'Moves go straight between your two browsers. If either of you reloads, open the same game again and it picks up where it was.';
+  $('inviteRow').hidden = n.seat!=='w';
+}
+function replay(moves){ const g=new Chess(); for(const u of moves){ if(!g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'})) return false; } S.game=g; return true; }
+function sendState(reset){
+  const n=S.net; if(!n) return;
+  const moves=uciList(); ls('gc-game-'+n.code,JSON.stringify({moves}));
+  peerSend({t:'state',moves,reset:!!reset});
+}
+function applyRemote(d){
+  if(!d||!Array.isArray(d.moves)) return;
+  const mine=uciList(); const theirs=d.moves.filter(x=>typeof x==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(x)).slice(0,600);
+  if(!d.reset){
+    const prefix=theirs.length<=mine.length && theirs.every((u,i)=>u===mine[i]);
+    if(prefix){ if(theirs.length<mine.length) sendState(); return; }
+  }
+  const before=S.game.fen();
+  if(!replay(theirs)) return;
+  if(d.reset){ S.result=null; S.marks={}; }
+  if(S.net){ S.net.started=true; ls('gc-game-'+S.net.code,JSON.stringify({moves:theirs})); }
+  if(before!==S.game.fen()){ S.sel=null; updateEval(); render(); checkEnd(); }
+}
+function leaveOnline(silent){
+  const n=S.net; if(!n) return;
+  n.closed=true; clearTimeout(n.timer);
+  try{ n.conn&&n.conn.close(); }catch(e){} try{ n.peer&&n.peer.destroy(); }catch(e){}
+  S.net=null; ls('gc-last','');
+  if(!silent){ S.mode='coach'; showFriendPane(); startLesson(LESSONS[0]); }
+}
+$('createBtn').onclick=()=>goOnline(newCode(),'w');
+$('joinBtn').onclick=()=>{ const c=$('codeIn').value.trim().toLowerCase(); if(c.length<4){ fErr('fErr','Enter the code your friend sent you.'); return;} let last={}; try{ last=JSON.parse(ls('gc-last')||'{}')||{}; }catch(e){} goOnline(c, last.code===c&&last.seat==='w'?'w':'b'); };
+$('codeIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('joinBtn').click(); });
+$('leaveBtn').onclick=()=>leaveOnline(false);
+$('resignBtn').onclick=()=>{ const n=S.net; if(!n||S.result) return; S.result={title:(n.seat==='w'?'Black':'White')+' wins',sub:'You resigned'}; peerSend({t:'resign',color:n.seat}); render(); };
+function copyText(text,btn,label){
+  const done=()=>{ btn.textContent='Copied'; setTimeout(()=>btn.textContent=label,1500); };
+  try{ navigator.clipboard.writeText(text).then(done,()=>prompt('Copy this:',text)); }catch(err){ prompt('Copy this:',text); }
+}
+$('copyBtn').onclick=e=>copyText(inviteLink(S.net?S.net.code:''),e.currentTarget,'Copy link');
+$('waBtn').onclick=()=>{ const n=S.net; if(!n) return;
+  const msg=`Play me at chess on Gambit Club. I'm White. Tap to join: ${inviteLink(n.code)}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener'); };
+
+/* ---------- Boot ---------- */
+(function boot(){
+  const lv=ls('gc-level'); if(lv){ S.level=+lv; $('levelSel').value=lv; }
+  S.guideOn = ls('gc-guide')!=='0'; $('guideOn').checked=S.guideOn;
+  renderFeed(); startLesson(LESSONS[0]); renderLessons(); showFriendPane();
+  let last=null; try{ last=JSON.parse(ls('gc-last')||'null'); }catch(e){}
+  if(last&&last.code){ $('codeIn').value=last.code.toUpperCase(); }
+  const join=(new URLSearchParams(location.search).get('join')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);
+  if(join){ history.replaceState(null,'',location.pathname); $('codeIn').value=join.toUpperCase(); showTab('friends'); setTimeout(()=>goOnline(join,'b'),0); }
+})();
+</script>
+</body>
+</html>
