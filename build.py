@@ -19,7 +19,9 @@ article with body text also gets its own page at /articles/<file name>/; one
 without body text links its tile straight to its "link".
 
 Each folder in experiments/ is copied as-is to /experiments/<folder>/, with a
-noindex tag added to its HTML. Folders starting with "_" are skipped.
+noindex tag added to its HTML. Folders starting with "_" are skipped. To serve
+one at a shorter address instead, give it a "path" in site.json's "experiments"
+section, e.g. "gambitclub": {"path": "gambitclub"} for /gambitclub/.
 """
 import datetime
 import html
@@ -462,21 +464,48 @@ def nav_html(cfg, pages, live, current, prefix):
     return "".join(items)
 
 
-def copy_experiments():
+RESERVED_TOP = {"assets", "articles", "portfolio", "experiments"}
+
+
+def experiment_paths(cfg, names, pages):
+    """Map each experiment to the folder it is served from in _site/."""
+    custom = {k: v for k, v in cfg.get("experiments", {}).items() if not k.startswith("_")}
+    for name in custom:
+        if name not in names:
+            sys.exit(f'site.json experiments: "{name}" has no experiments/{name}/ folder')
+    taken = {p["path"] for p in pages.values()} | {a for p in pages.values() for a in p.get("aliases", [])}
+    out = {}
+    for name in names:
+        path = custom.get(name, {}).get("path", f"experiments/{name}").strip("/")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*", path):
+            sys.exit(f'site.json experiments: path "{path}" must be lowercase letters, numbers, hyphens and slashes')
+        if path != f"experiments/{name}" and (path in taken or path.split("/")[0] in RESERVED_TOP):
+            sys.exit(f'site.json experiments: path "{path}" clashes with a page or a reserved folder')
+        if path in out.values():
+            sys.exit(f'site.json experiments: two experiments use the path "{path}"')
+        out[name] = path
+    return out
+
+
+def copy_experiments(cfg, pages):
     """Copy each experiments/<name>/ folder verbatim, adding noindex to its HTML."""
     src_dir = os.path.join(ROOT, "experiments")
     if not os.path.isdir(src_dir):
-        return []
+        return {}
     names = sorted(n for n in os.listdir(src_dir)
                    if os.path.isdir(os.path.join(src_dir, n)) and not n.startswith((".", "_")))
     for name in names:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
             sys.exit(f"experiments/{name}: use lowercase letters, numbers and hyphens only")
-        dst = os.path.join(OUT, "experiments", name)
+    paths = experiment_paths(cfg, names, pages)
+    for name in names:
+        dst = os.path.join(OUT, *paths[name].split("/"))
+        if os.path.exists(dst):
+            sys.exit(f"experiments/{name}: /{paths[name]}/ is already used by the site")
         shutil.copytree(os.path.join(src_dir, name), dst,
                         ignore=shutil.ignore_patterns(".*"))
         if not os.path.isfile(os.path.join(dst, "index.html")):
-            print(f"note: experiments/{name} has no index.html, so /experiments/{name}/ will 404")
+            print(f"note: experiments/{name} has no index.html, so /{paths[name]}/ will 404")
         for dirpath, _, files in os.walk(dst):
             for fn in files:
                 if fn.lower().endswith((".html", ".htm")):
@@ -490,7 +519,7 @@ def copy_experiments():
                         text = NOINDEX + "\n" + text
                     with open(fp, "w", encoding="utf-8", errors="surrogateescape") as f:
                         f.write(text)
-    return names
+    return paths
 
 
 def build():
@@ -614,14 +643,14 @@ def build():
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
     open(os.path.join(OUT, ".nojekyll"), "w").close()
-    experiments = copy_experiments()
+    experiments = copy_experiments(cfg, pages)
 
     hidden = sorted(set(pages) - live)
     print(f"Built {len(built)} page(s): {', '.join(built)}")
     print(f"Hidden: {', '.join(hidden) if hidden else 'none'}")
     print(f"Copied {len(used)} asset file(s)")
     print(f"Articles: {len(articles)} ({sum(1 for a in articles if a['body'])} with their own page)")
-    print(f"Experiments: {', '.join('/experiments/' + e + '/' for e in experiments) if experiments else 'none'}")
+    print(f"Experiments: {', '.join('/' + p + '/' for p in experiments.values()) if experiments else 'none'}")
     for w in warnings:
         print("note:", w)
 

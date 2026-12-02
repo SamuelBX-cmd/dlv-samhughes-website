@@ -69,6 +69,20 @@ There are two ways to put something on the site without linking to it from anywh
 
 The folder is copied as it is. The build only adds a `noindex` tag to each HTML file. To take an experiment down, delete its folder or rename it to start with `_`. Folders starting with `_` are never deployed.
 
+To serve an experiment at a shorter address, give it a `path` in the `experiments` section of `site.json`. It is then served only there, not under `/experiments/`:
+
+```json
+"experiments": { "gambitclub": { "path": "gambitclub" } }
+```
+
+The build stops if the path clashes with a page, an alias or a site folder (`assets`, `articles`, `portfolio`, `experiments`).
+
+Current experiments:
+
+| Experiment | Address | What it is |
+|---|---|---|
+| `gambitclub` | `/gambitclub/` | Gambit Club chess: play Vik the coach through guided lessons, or a friend live. Online games connect the two browsers directly (WebRTC), introduced by the free PeerJS broker at 0.peerjs.com. Exported from the Gambit Club artifact; the "Ask Vik" chat needs Claude and is hidden here. |
+
 **A page in the site's own design** (header, footer, fonts): add it to `site.json` with `"listed": false`:
 
 ```json
@@ -103,7 +117,7 @@ Python 3 is the only requirement. The deploy runs `python3 build.py` in GitHub A
 | `articles/` | One Markdown file per article; `_template.md` is the starting point |
 | `case-studies/` | One JSON file per case study; `_example.json` shows every block |
 | `tools/import_draft.py` | Turns a draft from the site editor into the files above |
-| `experiments/` | Standalone unlinked experiments, one folder each |
+| `experiments/` | Standalone unlinked experiments, one folder each (short addresses set in `site.json`) |
 | `build.py` | Builds `_site/` from the above |
 
 ### Page sources

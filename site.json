@@ -14,6 +14,11 @@
     "heading": "Some things that I’ve written"
   },
 
+  "experiments": {
+    "_help": "Standalone experiments live in experiments/<name>/ and are served at /experiments/<name>/, unlinked and noindex. Give one a \"path\" here to serve it at a shorter address instead.",
+    "gambitclub": { "path": "gambitclub" }
+  },
+
   "pages": [
     {
       "id": "home",
